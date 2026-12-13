@@ -1,0 +1,129 @@
+import { z } from "zod";
+
+/**
+ * The polyperm.yaml schema. Written in Zod and exported as JSON Schema
+ * (see scripts/export-schema.ts) so editors can autocomplete it.
+ *
+ * Every list takes plain strings or objects with a `why:` reason.
+ */
+
+const why = z
+  .string()
+  .min(1)
+  .describe("Why this rule exists. Shown by `polyperm explain` and kept in the lock file.");
+
+const nonEmpty = z.string().trim().min(1);
+
+export const ShellRule = z.union([
+  nonEmpty.describe(
+    "A shell command pattern, in Claude Code's wording: words up to the first `*` are literal, and a trailing ` *` also matches the bare command.",
+  ),
+  z.strictObject({ cmd: nonEmpty, why: why.optional() }),
+]);
+export const PathRule = z.union([
+  nonEmpty.describe(
+    "A path relative to the repository root, in gitignore syntax. `//` starts an absolute path and `~/` a home path.",
+  ),
+  z.strictObject({ path: nonEmpty, why: why.optional() }),
+]);
+export const HostRule = z.union([
+  nonEmpty.describe(
+    "A host name such as `registry.npmjs.org`, a subdomain wildcard such as `*.github.com`, or `*`. Under deny, `*` means every host that isn't allowed.",
+  ),
+  z.strictObject({ host: nonEmpty, why: why.optional() }),
+]);
+export const McpToolRule = z.union([
+  nonEmpty.describe(
+    "An MCP tool name on this server, such as `get_issue`. `*` is a wildcard, so `get_*` matches every tool starting with `get_`.",
+  ),
+  z.strictObject({ tool: nonEmpty, why: why.optional() }),
+]);
+
+function lists<T extends z.ZodType>(rule: T) {
+  return z.strictObject({
+    allow: z.array(rule).optional().describe("Run without asking."),
+    ask: z.array(rule).optional().describe("Ask a person first."),
+    deny: z.array(rule).optional().describe("Never run. Deny beats ask beats allow."),
+  });
+}
+
+export const Action = z.enum(["allow", "ask", "deny"]);
+export type Action = z.infer<typeof Action>;
+
+export const TargetName = z.enum(["claude", "codex", "grok-build", "cursor"]);
+export type TargetName = z.infer<typeof TargetName>;
+
+export const ClaudeDefaultMode = z.enum([
+  "default",
+  "manual",
+  "acceptEdits",
+  "plan",
+  "auto",
+  "dontAsk",
+  "bypassPermissions",
+]);
+
+/** Escape hatches passed through to Claude Code's `permissions` object as-is. */
+export const ClaudeAgentOptions = z.strictObject({
+  defaultMode: ClaudeDefaultMode.optional(),
+  additionalDirectories: z.array(nonEmpty).optional(),
+  disableBypassPermissionsMode: z.literal("disable").optional(),
+  disableAutoMode: z.literal("disable").optional(),
+});
+
+const Sections = {
+  shell: lists(ShellRule).optional().describe("Shell commands the agent runs."),
+  files: z
+    .strictObject({
+      read: lists(PathRule).optional(),
+      write: lists(PathRule).optional(),
+    })
+    .optional()
+    .describe("File reads and writes by the agent's own file tools."),
+  network: lists(HostRule).optional().describe("Hosts the agent may reach."),
+  mcp: z
+    .record(nonEmpty, lists(McpToolRule))
+    .optional()
+    .describe("MCP tools, keyed by server name."),
+};
+
+export const Unmatched = z
+  .enum(["ask", "allow", "deny"])
+  .describe("What happens to anything no rule covers. Best-effort: each agent's own mode decides in the end.");
+
+export const PolicyFile = z
+  .strictObject({
+    $schema: z.string().optional(),
+    version: z.literal(1).describe("Schema version. Always 1 for now."),
+    extends: z
+      .array(nonEmpty)
+      .optional()
+      .describe("Presets such as `polyperm:safe-default`, or relative paths to other policy files. Merged in order, before this file."),
+    targets: z.array(TargetName).min(1).optional().describe("Agents to write config for."),
+    unmatched: Unmatched.optional(),
+    ...Sections,
+    agents: z
+      .strictObject({
+        claude: ClaudeAgentOptions.optional(),
+        codex: z.record(z.string(), z.unknown()).optional(),
+        "grok-build": z.record(z.string(), z.unknown()).optional(),
+        cursor: z.record(z.string(), z.unknown()).optional(),
+      })
+      .optional()
+      .describe("Per-agent escape hatches, passed through as-is."),
+  })
+  .describe("Polyperm policy: one permission policy for every AI coding agent.");
+export type PolicyFile = z.infer<typeof PolicyFile>;
+
+/**
+ * polyperm.local.yaml: personal additions, git-ignored, merged last.
+ * It may add rules and tighten `unmatched`, but it can't pick targets,
+ * extend presets or set agent escape hatches.
+ */
+export const LocalPolicyFile = z.strictObject({
+  $schema: z.string().optional(),
+  version: z.literal(1).optional(),
+  unmatched: Unmatched.optional(),
+  ...Sections,
+});
+export type LocalPolicyFile = z.infer<typeof LocalPolicyFile>;

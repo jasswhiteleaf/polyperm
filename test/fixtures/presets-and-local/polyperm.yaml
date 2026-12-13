@@ -1,0 +1,7 @@
+# A preset plus a team file, then a local file that tries to loosen things.
+version: 1
+extends: [polyperm:safe-default]
+targets: [claude, codex]
+shell:
+  allow:
+    - npm test *

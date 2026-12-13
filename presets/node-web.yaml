@@ -1,0 +1,27 @@
+# polyperm:node-web — Next.js, React Native and Node services.
+# Builds on safe-default: package scripts and read-only git run without
+# asking, edits under the usual source folders are allowed, and the npm
+# registry and GitHub are reachable.
+version: 1
+extends: [polyperm:safe-default]
+
+shell:
+  allow:
+    - npm run *
+    - npm test *
+    - npm ci
+    - pnpm run *
+    - pnpm test *
+    - yarn run *
+    - yarn test *
+    - git status *
+    - git diff *
+    - git log *
+    - git show *
+
+files:
+  write:
+    allow: [src/**, app/**, tests/**, test/**]
+
+network:
+  allow: [registry.npmjs.org, registry.yarnpkg.com, github.com, "*.github.com", "*.githubusercontent.com"]

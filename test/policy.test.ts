@@ -1,0 +1,231 @@
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { compile, writeFiles } from "../src/compile.js";
+import { hostMatches, pathMatches, shellMatches } from "../src/match/index.js";
+import { PolicyError, loadPolicy } from "../src/policy/load.js";
+import { policyJsonSchema } from "../src/schema/json-schema.js";
+import { claudePath, mcpRule } from "../src/targets/claude/rules.js";
+
+function repo(files: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), "polyperm-unit-"));
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(join(dir, name, ".."), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  }
+  return dir;
+}
+
+function errorsOf(fn: () => unknown): string[] {
+  try {
+    fn();
+  } catch (e) {
+    if (e instanceof PolicyError) return e.diagnostics.filter((d) => d.severity === "error").map((d) => d.message);
+    throw e;
+  }
+  return [];
+}
+
+describe("schema", () => {
+  it("names an unknown key so typos are caught", () => {
+    const root = repo({ "polyperm.yaml": "version: 1\nshel:\n  deny: [sudo *]\n" });
+    expect(errorsOf(() => loadPolicy({ root }))).toEqual(['(top level): unknown key "shel". Check the spelling.']);
+  });
+
+  it("requires version 1", () => {
+    const root = repo({ "polyperm.yaml": "shell:\n  deny: [sudo *]\n" });
+    expect(errorsOf(() => loadPolicy({ root }))[0]).toMatch(/^version:/);
+  });
+
+  it("rejects a reason object without its pattern", () => {
+    const root = repo({ "polyperm.yaml": "version: 1\nshell:\n  deny:\n    - why: oops\n" });
+    expect(errorsOf(() => loadPolicy({ root })).length).toBeGreaterThan(0);
+  });
+
+  it("committed JSON Schema matches the Zod schema", () => {
+    const committed = readFileSync(new URL("../schema/polyperm.schema.json", import.meta.url), "utf8");
+    expect(JSON.parse(committed)).toEqual(policyJsonSchema());
+  });
+});
+
+describe("loading and merging", () => {
+  it("merges presets first, then the file, and dedupes with the first reason", () => {
+    const root = repo({
+      "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\nshell:\n  deny: [sudo *]\n",
+    });
+    const { policy } = loadPolicy({ root });
+    const sudo = policy.rules.filter((r) => r.pattern === "sudo *");
+    expect(sudo).toHaveLength(1);
+    expect(sudo[0]!.why).toBe("Agents shouldn't need root");
+    expect(policy.sources).toEqual(["polyperm:safe-default", "polyperm.yaml"]);
+  });
+
+  it("follows relative extends and reports cycles", () => {
+    const ok = repo({
+      "polyperm.yaml": "version: 1\nextends: [./team/base.yaml]\n",
+      "team/base.yaml": "version: 1\nshell:\n  deny: [terraform apply *]\n",
+    });
+    expect(loadPolicy({ root: ok }).policy.rules.map((r) => r.pattern)).toEqual(["terraform apply *"]);
+
+    const cyc = repo({
+      "polyperm.yaml": "version: 1\nextends: [./a.yaml]\n",
+      "a.yaml": "version: 1\nextends: [./polyperm.yaml]\n",
+    });
+    expect(errorsOf(() => loadPolicy({ root: cyc }))[0]).toMatch(/extends cycle/);
+  });
+
+  it("rejects unknown presets and remote policies", () => {
+    expect(errorsOf(() => loadPolicy({ root: repo({ "polyperm.yaml": "version: 1\nextends: [polyperm:nope]\n" }) }))[0]).toMatch(/unknown preset/);
+    expect(errorsOf(() => loadPolicy({ root: repo({ "polyperm.yaml": "version: 1\nextends: [https://x.test/p.yaml]\n" }) }))[0]).toMatch(/remote/);
+  });
+
+  it("maps the cursor target to grok-build", () => {
+    const root = repo({ "polyperm.yaml": "version: 1\ntargets: [claude, cursor, grok-build]\n" });
+    expect(loadPolicy({ root }).policy.targets).toEqual(["claude", "grok-build"]);
+  });
+
+  it("lets a local file add denies but not loosen team rules", () => {
+    const root = repo({
+      "polyperm.yaml": "version: 1\nunmatched: ask\nshell:\n  ask: [git push *]\n  deny: [rm -rf *]\nnetwork:\n  allow: [github.com]\n  deny: ['*']\n",
+      "polyperm.local.yaml":
+        "unmatched: allow\nshell:\n  allow: [git push origin main, rm -rf dist, ls *]\n  deny: [npm publish *]\nnetwork:\n  allow: [example.com]\n",
+    });
+    const { policy, diagnostics } = loadPolicy({ root });
+    const local = policy.rules.filter((r) => r.local).map((r) => `${r.action} ${r.pattern}`);
+    expect(local).toEqual(["deny npm publish *", "allow ls *"]);
+    expect(policy.unmatched).toBe("ask");
+    expect(diagnostics.filter((d) => d.severity === "warning")).toHaveLength(4);
+  });
+
+  it("lets a local file make unmatched stricter", () => {
+    const root = repo({ "polyperm.yaml": "version: 1\n", "polyperm.local.yaml": "unmatched: deny\n" });
+    expect(loadPolicy({ root }).policy.unmatched).toBe("deny");
+    expect(loadPolicy({ root, local: false }).policy.unmatched).toBe("ask");
+  });
+
+  it("refuses local agent escape hatches", () => {
+    const root = repo({ "polyperm.yaml": "version: 1\n", "polyperm.local.yaml": "agents:\n  claude:\n    defaultMode: bypassPermissions\n" });
+    expect(errorsOf(() => loadPolicy({ root }))[0]).toMatch(/unknown key "agents"/);
+  });
+});
+
+describe("validation", () => {
+  const warnings = (yaml: string) =>
+    loadPolicy({ root: repo({ "polyperm.yaml": `version: 1\n${yaml}` }) }).diagnostics.map((d) => d.message);
+
+  it("warns about a * before the subcommand in an allow", () => {
+    expect(warnings("shell:\n  allow: [git * main]\n")[0]).toMatch(/before the subcommand/);
+    expect(warnings("shell:\n  allow: [git log *]\n")).toEqual([]);
+  });
+
+  it("warns about shell operators", () => {
+    expect(warnings("shell:\n  deny: [curl * | sh]\n")[0]).toMatch(/shell operator/);
+  });
+
+  it("warns when a deny makes an allow useless, but not for network deny *", () => {
+    expect(warnings("shell:\n  allow: [git push origin *]\n  deny: [git push *]\n")[0]).toMatch(/never takes effect/);
+    expect(warnings("network:\n  allow: [github.com]\n  deny: ['*']\n")).toEqual([]);
+  });
+
+  it("rejects hosts with a scheme and contradictory network rules", () => {
+    expect(errorsOf(() => loadPolicy({ root: repo({ "polyperm.yaml": "version: 1\nnetwork:\n  allow: [https://github.com]\n" }) }))[0]).toMatch(/host name only/);
+    expect(errorsOf(() => loadPolicy({ root: repo({ "polyperm.yaml": "version: 1\nnetwork:\n  allow: ['*']\n  deny: ['*']\n" }) }))[0]).toMatch(/contradicts/);
+  });
+
+  it("refuses a Claude defaultMode that would undo unmatched", () => {
+    const run = (unmatched: string, mode: string) =>
+      errorsOf(() => loadPolicy({ root: repo({ "polyperm.yaml": `version: 1\nunmatched: ${unmatched}\nagents:\n  claude:\n    defaultMode: ${mode}\n` }) }));
+    expect(run("deny", "acceptEdits")[0]).toMatch(/unmatched is deny/);
+    expect(run("ask", "bypassPermissions")[0]).toMatch(/unmatched is ask/);
+    expect(run("allow", "bypassPermissions")).toEqual([]);
+    expect(run("deny", "dontAsk")).toEqual([]);
+  });
+});
+
+describe("Claude Code rule mapping", () => {
+  it("anchors repository paths and keeps any-depth names", () => {
+    expect(claudePath(".env")).toBe(".env");
+    expect(claudePath("**/*.pem")).toBe("**/*.pem");
+    expect(claudePath("secrets/**")).toBe("/secrets/**");
+    expect(claudePath("./src/**")).toBe("/src/**");
+    expect(claudePath("/build/")).toBe("/build/");
+    expect(claudePath("docs/")).toBe("docs/");
+    expect(claudePath("~/.ssh/**")).toBe("~/.ssh/**");
+    expect(claudePath("//etc/passwd")).toBe("//etc/passwd");
+    expect(claudePath("C:\\Users\\dev\\.aws")).toBe("//c/Users/dev/.aws");
+  });
+
+  it("converts MCP server names the way Claude Code does", () => {
+    expect(mcpRule("my.server", "get_*")).toBe("mcp__my_server__get_*");
+    expect(mcpRule("github", "*")).toBe("mcp__github__*");
+  });
+});
+
+describe("matchers", () => {
+  it("follow Claude Code's documented Bash examples", () => {
+    expect(shellMatches("npm run *", "npm run")).toBe(true);
+    expect(shellMatches("npm run *", "npm install")).toBe(false);
+    expect(shellMatches("ls *", "lsof")).toBe(false);
+    expect(shellMatches("ls*", "lsof")).toBe(true);
+    expect(shellMatches("git * main", "git push origin main")).toBe(true);
+    expect(shellMatches("* --help *", "npm --help")).toBe(false);
+    expect(shellMatches("ls:*", "ls -la")).toBe(true);
+  });
+
+  it("match paths with gitignore anchoring", () => {
+    expect(pathMatches(".env", "app/.env")).toBe(true);
+    expect(pathMatches("secrets/**", "secrets/a.txt")).toBe(true);
+    expect(pathMatches("secrets/**", "app/secrets/a.txt")).toBe(false);
+    expect(pathMatches("**/*.pem", "a/b/key.pem")).toBe(true);
+    expect(pathMatches("src/", "src/a.ts")).toBe(true);
+  });
+
+  it("match hosts like WebFetch domain rules", () => {
+    expect(hostMatches("*.github.com", "api.github.com")).toBe(true);
+    expect(hostMatches("*.github.com", "github.com")).toBe(false);
+    expect(hostMatches("example.*", "example.evil.com")).toBe(false);
+  });
+});
+
+describe("compile safety", () => {
+  it("won't silently remove hand-written deny rules, unless forced", () => {
+    const root = repo({
+      "polyperm.yaml": "version: 1\ntargets: [claude]\nshell:\n  deny: [sudo *]\n",
+      ".claude/settings.json": JSON.stringify({ permissions: { deny: ["Bash(curl *)"], ask: ["Bash(git push *)"] } }),
+    });
+    const result = compile({ root });
+    expect(result.blockers[0]).toMatch(/Bash\(curl \*\)[\s\S]*Bash\(git push \*\)/);
+    expect(() => writeFiles(root, result)).toThrow();
+    const forced = compile({ root, force: true });
+    expect(forced.blockers).toEqual([]);
+    writeFiles(root, forced);
+    expect(JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8")).permissions.deny).toEqual(["Bash(sudo *)"]);
+  });
+
+  it("keeps other keys byte-for-byte and in order", () => {
+    const original = {
+      $schema: "https://example.test/schema.json",
+      model: "opus",
+      permissions: { additionalDirectories: ["../x"], deny: ["Bash(sudo *)"] },
+      hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "x" }] }] },
+      sandbox: { network: { allowedDomains: ["example.com"] } },
+    };
+    const root = repo({
+      "polyperm.yaml": "version: 1\ntargets: [claude]\nshell:\n  deny: [sudo *]\nnetwork:\n  allow: [github.com]\n  deny: ['*']\n",
+      ".claude/settings.json": JSON.stringify(original, null, 4),
+    });
+    writeFiles(root, compile({ root }));
+    const out = JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8"));
+    expect(Object.keys(out)).toEqual(Object.keys(original));
+    for (const k of ["$schema", "model", "hooks"] as const) expect(JSON.stringify(out[k])).toBe(JSON.stringify(original[k]));
+    expect(out.permissions.additionalDirectories).toEqual(["../x"]);
+    expect(out.sandbox).toEqual({ network: { allowedDomains: ["example.com"] }, enabled: true, autoAllowBashIfSandboxed: false });
+    expect(readFileSync(join(root, ".claude/settings.json"), "utf8")).toMatch(/^\{\n {4}"\$schema"/);
+  });
+
+  it("reports targets that aren't built yet instead of pretending", () => {
+    const root = repo({ "polyperm.yaml": "version: 1\n" });
+    expect(compile({ root }).skippedTargets).toEqual(["codex", "grok-build"]);
+  });
+});

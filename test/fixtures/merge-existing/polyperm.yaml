@@ -1,0 +1,12 @@
+# Compiling into a settings file with other keys keeps them as they are,
+# replaces only the rule lists, and passes agents.claude through.
+version: 1
+targets: [claude]
+unmatched: deny
+shell:
+  allow: [npm test *]
+  deny: [curl *]
+agents:
+  claude:
+    defaultMode: dontAsk
+    disableBypassPermissionsMode: disable

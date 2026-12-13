@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:registry.npmjs.org)",
+      "WebFetch(domain:*.github.com)",
+      "mcp__github__get_*",
+      "mcp__github__list_*",
+      "mcp__github__search_*"
+    ],
+    "ask": [
+      "WebFetch(domain:api.openai.com)",
+      "mcp__github__create_pull_request"
+    ],
+    "deny": [
+      "WebFetch(domain:pastebin.com)",
+      "mcp__github__delete_*",
+      "mcp__github__merge_*",
+      "mcp__my_server__*"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": false
+  }
+}
