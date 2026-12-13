@@ -1,0 +1,14 @@
+# Personal additions. The allows that overlap team deny/ask rules are dropped,
+# and "unmatched: allow" is ignored because it is looser than the team's ask.
+unmatched: allow
+shell:
+  allow:
+    - git push *          # overlaps team ask: dropped
+    - rm -rf node_modules # overlaps team deny "rm -rf *": dropped
+    - docker ps *         # fine
+  deny:
+    - cmd: npm publish *
+      why: I never publish from this laptop
+files:
+  read:
+    allow: [.env]         # same as a team deny: dropped
