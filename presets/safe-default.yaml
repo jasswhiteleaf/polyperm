@@ -14,12 +14,13 @@ shell:
     - cmd: sudo *
       why: Agents shouldn't need root
     # Agents match each part of a pipeline on its own, so "curl ... | sh"
-    # is blocked by denying a bare shell that reads a script from a pipe.
-    - cmd: sh
+    # is blocked by denying the shell itself. "sh *" also covers the bare
+    # command, plus "| sh -s -- -y" and "sh -c ...", which a bare "sh" misses.
+    - cmd: sh *
       why: Blocks piping a download into a shell (curl ... | sh)
-    - cmd: bash
+    - cmd: bash *
       why: Blocks piping a download into a shell (curl ... | bash)
-    - cmd: zsh
+    - cmd: zsh *
       why: Blocks piping a download into a shell (curl ... | zsh)
 
 files:

@@ -154,6 +154,9 @@ describe("Claude Code rule mapping", () => {
     expect(claudePath("~/.ssh/**")).toBe("~/.ssh/**");
     expect(claudePath("//etc/passwd")).toBe("//etc/passwd");
     expect(claudePath("C:\\Users\\dev\\.aws")).toBe("//c/Users/dev/.aws");
+    // Tested: Edit(*) in deny switches off Edit but not Write, Edit(**) blocks both.
+    expect(claudePath("*")).toBe("**");
+    expect(claudePath("/docs/")).toBe("/docs/");
   });
 
   it("converts MCP server names the way Claude Code does", () => {

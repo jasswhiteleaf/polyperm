@@ -13,7 +13,7 @@
       "native": [
         "Bash(rm -rf *)"
       ],
-      "reason": "Claude Code matches the command text only, so \"/usr/bin/rm -rf\" or \"sh -c 'rm -rf'\" wouldn't match this rule. Turn on the sandbox for an OS-level limit."
+      "reason": "Claude Code checks each command in a chain or pipe, but only as written, so eval \"rm -rf\", or a script file that runs it, wouldn't match this rule. Turn on the sandbox for an OS-level limit."
     },
     {
       "target": "claude",
@@ -27,7 +27,7 @@
       "native": [
         "Bash(sudo *)"
       ],
-      "reason": "Claude Code matches the command text only, so \"/usr/bin/sudo\" or \"sh -c 'sudo'\" wouldn't match this rule. Turn on the sandbox for an OS-level limit."
+      "reason": "Claude Code checks each command in a chain or pipe, but only as written, so eval \"sudo\", or a script file that runs it, wouldn't match this rule. Turn on the sandbox for an OS-level limit."
     },
     {
       "target": "claude",
@@ -41,7 +41,7 @@
       "native": [
         "Bash(git push --force *)"
       ],
-      "reason": "Claude Code matches the command text only, so \"/usr/bin/git push --force\" or \"sh -c 'git push --force'\" wouldn't match this rule. Turn on the sandbox for an OS-level limit."
+      "reason": "Claude Code checks each command in a chain or pipe, but only as written, so eval \"git push --force\", or a script file that runs it, wouldn't match this rule. Turn on the sandbox for an OS-level limit."
     },
     {
       "target": "claude",
@@ -56,7 +56,7 @@
       "native": [
         "Bash(git push *)"
       ],
-      "reason": "Claude Code matches the command text only, so \"/usr/bin/git push\" or \"sh -c 'git push'\" wouldn't trigger this prompt. They still prompt unless an allow rule or the permission mode approves them."
+      "reason": "Claude Code checks each command in a chain or pipe, but only as written, so eval \"git push\", or a script file that runs it, wouldn't trigger this prompt. They still prompt unless an allow rule or the permission mode approves them."
     },
     {
       "target": "claude",
@@ -119,6 +119,7 @@
     }
   ],
   "notes": [
+    "Claude Code reads .claude/settings.json from the folder it starts in. Start it from the repository root: started in a subfolder, none of these rules apply.",
     "Claude Code applies a project's allow rules only after you accept its trust dialog for this folder. Deny and ask rules apply right away."
   ],
   "diagnostics": [],
