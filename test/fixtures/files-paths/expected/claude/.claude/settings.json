@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(/docs/**)",
+      "Edit(/src/**)",
+      "Edit(/tests/**)",
+      "Edit(/docs/)"
+    ],
+    "ask": [
+      "Read(/config/production.json)",
+      "Edit(package.json)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Edit(.env)",
+      "Read(.env.*)",
+      "Edit(.env.*)",
+      "Read(/secrets/**)",
+      "Edit(/secrets/**)",
+      "Read(**/*.pem)",
+      "Edit(**/*.pem)",
+      "Read(~/.ssh/**)",
+      "Edit(~/.ssh/**)",
+      "Read(//etc/shadow)",
+      "Edit(//etc/shadow)",
+      "Read(//c/Users/dev/.aws/credentials)",
+      "Edit(//c/Users/dev/.aws/credentials)",
+      "Edit(/.github/workflows/**)",
+      "Edit(**/migrations/*.sql)"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+# polyperm:safe-default — for any repository, on first install.
+# Keeps secrets out of reach, blocks the commands that do the most damage,
+# and asks before anything leaves your machine.
+version: 1
+unmatched: ask
+
+shell:
+  ask:
+    - cmd: git push *
+      why: Pushes leave your machine
+  deny:
+    - cmd: rm -rf *
+      why: Use git clean, or delete files one by one
+    - cmd: sudo *
+      why: Agents shouldn't need root
+    # Agents match each part of a pipeline on its own, so "curl ... | sh"
+    # is blocked by denying a bare shell that reads a script from a pipe.
+    - cmd: sh
+      why: Blocks piping a download into a shell (curl ... | sh)
+    - cmd: bash
+      why: Blocks piping a download into a shell (curl ... | bash)
+    - cmd: zsh
+      why: Blocks piping a download into a shell (curl ... | zsh)
+
+files:
+  read:
+    deny:
+      - path: .env
+        why: Holds secrets
+      - path: .env.*
+        why: Holds secrets
+      - path: "**/*.pem"
+        why: Private keys
+      - path: "**/*.key"
+        why: Private keys
+      - path: ~/.ssh/**
+        why: SSH keys
+      - path: ~/.aws/**
+        why: Cloud credentials
+
+network:
+  ask: ["*"]

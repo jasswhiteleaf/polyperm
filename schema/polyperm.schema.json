@@ -1,0 +1,625 @@
+{
+  "$id": "https://raw.githubusercontent.com/jasswhiteleaf/polyperm/main/schema/polyperm.schema.json",
+  "title": "Polyperm policy",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "number",
+      "const": 1,
+      "description": "Schema version. Always 1 for now."
+    },
+    "extends": {
+      "description": "Presets such as `polyperm:safe-default`, or relative paths to other policy files. Merged in order, before this file.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "targets": {
+      "description": "Agents to write config for.",
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "claude",
+          "codex",
+          "grok-build",
+          "cursor"
+        ]
+      }
+    },
+    "unmatched": {
+      "type": "string",
+      "enum": [
+        "ask",
+        "allow",
+        "deny"
+      ],
+      "description": "What happens to anything no rule covers. Best-effort: each agent's own mode decides in the end."
+    },
+    "shell": {
+      "description": "Shell commands the agent runs.",
+      "type": "object",
+      "properties": {
+        "allow": {
+          "description": "Run without asking.",
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "A shell command pattern, in Claude Code's wording: words up to the first `*` are literal, and a trailing ` *` also matches the bare command."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "cmd": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "why": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                  }
+                },
+                "required": [
+                  "cmd"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "ask": {
+          "description": "Ask a person first.",
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "A shell command pattern, in Claude Code's wording: words up to the first `*` are literal, and a trailing ` *` also matches the bare command."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "cmd": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "why": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                  }
+                },
+                "required": [
+                  "cmd"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "deny": {
+          "description": "Never run. Deny beats ask beats allow.",
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "A shell command pattern, in Claude Code's wording: words up to the first `*` are literal, and a trailing ` *` also matches the bare command."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "cmd": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "why": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                  }
+                },
+                "required": [
+                  "cmd"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "files": {
+      "description": "File reads and writes by the agent's own file tools.",
+      "type": "object",
+      "properties": {
+        "read": {
+          "type": "object",
+          "properties": {
+            "allow": {
+              "description": "Run without asking.",
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A path relative to the repository root, in gitignore syntax. `//` starts an absolute path and `~/` a home path."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "why": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "ask": {
+              "description": "Ask a person first.",
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A path relative to the repository root, in gitignore syntax. `//` starts an absolute path and `~/` a home path."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "why": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "deny": {
+              "description": "Never run. Deny beats ask beats allow.",
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A path relative to the repository root, in gitignore syntax. `//` starts an absolute path and `~/` a home path."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "why": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "write": {
+          "type": "object",
+          "properties": {
+            "allow": {
+              "description": "Run without asking.",
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A path relative to the repository root, in gitignore syntax. `//` starts an absolute path and `~/` a home path."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "why": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "ask": {
+              "description": "Ask a person first.",
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A path relative to the repository root, in gitignore syntax. `//` starts an absolute path and `~/` a home path."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "why": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "deny": {
+              "description": "Never run. Deny beats ask beats allow.",
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A path relative to the repository root, in gitignore syntax. `//` starts an absolute path and `~/` a home path."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "why": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "network": {
+      "description": "Hosts the agent may reach.",
+      "type": "object",
+      "properties": {
+        "allow": {
+          "description": "Run without asking.",
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "A host name such as `registry.npmjs.org`, a subdomain wildcard such as `*.github.com`, or `*`. Under deny, `*` means every host that isn't allowed."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "host": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "why": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                  }
+                },
+                "required": [
+                  "host"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "ask": {
+          "description": "Ask a person first.",
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "A host name such as `registry.npmjs.org`, a subdomain wildcard such as `*.github.com`, or `*`. Under deny, `*` means every host that isn't allowed."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "host": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "why": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                  }
+                },
+                "required": [
+                  "host"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "deny": {
+          "description": "Never run. Deny beats ask beats allow.",
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "A host name such as `registry.npmjs.org`, a subdomain wildcard such as `*.github.com`, or `*`. Under deny, `*` means every host that isn't allowed."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "host": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "why": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                  }
+                },
+                "required": [
+                  "host"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mcp": {
+      "description": "MCP tools, keyed by server name.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "allow": {
+            "description": "Run without asking.",
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "An MCP tool name on this server, such as `get_issue`. `*` is a wildcard, so `get_*` matches every tool starting with `get_`."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "why": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                    }
+                  },
+                  "required": [
+                    "tool"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "ask": {
+            "description": "Ask a person first.",
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "An MCP tool name on this server, such as `get_issue`. `*` is a wildcard, so `get_*` matches every tool starting with `get_`."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "why": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                    }
+                  },
+                  "required": [
+                    "tool"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "deny": {
+            "description": "Never run. Deny beats ask beats allow.",
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "An MCP tool name on this server, such as `get_issue`. `*` is a wildcard, so `get_*` matches every tool starting with `get_`."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "why": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Why this rule exists. Shown by `polyperm explain` and kept in the lock file."
+                    }
+                  },
+                  "required": [
+                    "tool"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "agents": {
+      "description": "Per-agent escape hatches, passed through as-is.",
+      "type": "object",
+      "properties": {
+        "claude": {
+          "type": "object",
+          "properties": {
+            "defaultMode": {
+              "type": "string",
+              "enum": [
+                "default",
+                "manual",
+                "acceptEdits",
+                "plan",
+                "auto",
+                "dontAsk",
+                "bypassPermissions"
+              ]
+            },
+            "additionalDirectories": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "disableBypassPermissionsMode": {
+              "type": "string",
+              "const": "disable"
+            },
+            "disableAutoMode": {
+              "type": "string",
+              "const": "disable"
+            }
+          },
+          "additionalProperties": false
+        },
+        "codex": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        },
+        "grok-build": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        },
+        "cursor": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "additionalProperties": false,
+  "description": "Polyperm policy: one permission policy for every AI coding agent."
+}

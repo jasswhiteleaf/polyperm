@@ -1,0 +1,620 @@
+{
+  "gaps": [
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "rm -rf *",
+        "source": "polyperm:safe-default",
+        "why": "Use git clean, or delete files one by one"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(rm -rf *)"
+      ],
+      "reason": "Claude Code matches the command text only, so \"/usr/bin/rm -rf\" or \"sh -c 'rm -rf'\" wouldn't match this rule. Turn on the sandbox for an OS-level limit."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "sudo *",
+        "source": "polyperm:safe-default",
+        "why": "Agents shouldn't need root"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(sudo *)"
+      ],
+      "reason": "Claude Code matches the command text only, so \"/usr/bin/sudo\" or \"sh -c 'sudo'\" wouldn't match this rule. Turn on the sandbox for an OS-level limit."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "sh",
+        "source": "polyperm:safe-default",
+        "why": "Blocks piping a download into a shell (curl ... | sh)"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(sh)"
+      ],
+      "reason": "Claude Code matches the command text only, so \"/usr/bin/sh\" or \"sh -c 'sh'\" wouldn't match this rule. Turn on the sandbox for an OS-level limit."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "bash",
+        "source": "polyperm:safe-default",
+        "why": "Blocks piping a download into a shell (curl ... | bash)"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(bash)"
+      ],
+      "reason": "Claude Code matches the command text only, so \"/usr/bin/bash\" or \"sh -c 'bash'\" wouldn't match this rule. Turn on the sandbox for an OS-level limit."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "zsh",
+        "source": "polyperm:safe-default",
+        "why": "Blocks piping a download into a shell (curl ... | zsh)"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(zsh)"
+      ],
+      "reason": "Claude Code matches the command text only, so \"/usr/bin/zsh\" or \"sh -c 'zsh'\" wouldn't match this rule. Turn on the sandbox for an OS-level limit."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "ask",
+        "pattern": "git push *",
+        "source": "polyperm:safe-default",
+        "why": "Pushes leave your machine"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(git push *)"
+      ],
+      "reason": "Claude Code matches the command text only, so \"/usr/bin/git push\" or \"sh -c 'git push'\" wouldn't trigger this prompt. They still prompt unless an allow rule or the permission mode approves them."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env",
+        "source": "polyperm:safe-default",
+        "why": "Holds secrets"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(.env)",
+        "Edit(.env)"
+      ],
+      "reason": "Applies to Claude's file tools, and the sandbox applies it to shell commands. A command that Claude retries outside the sandbox, with your approval, isn't covered."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env.*",
+        "source": "polyperm:safe-default",
+        "why": "Holds secrets"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(.env.*)",
+        "Edit(.env.*)"
+      ],
+      "reason": "Applies to Claude's file tools, and the sandbox applies it to shell commands. A command that Claude retries outside the sandbox, with your approval, isn't covered."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "**/*.pem",
+        "source": "polyperm:safe-default",
+        "why": "Private keys"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(**/*.pem)",
+        "Edit(**/*.pem)"
+      ],
+      "reason": "Applies to Claude's file tools, and the sandbox applies it to shell commands. A command that Claude retries outside the sandbox, with your approval, isn't covered."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "**/*.key",
+        "source": "polyperm:safe-default",
+        "why": "Private keys"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(**/*.key)",
+        "Edit(**/*.key)"
+      ],
+      "reason": "Applies to Claude's file tools, and the sandbox applies it to shell commands. A command that Claude retries outside the sandbox, with your approval, isn't covered."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "~/.ssh/**",
+        "source": "polyperm:safe-default",
+        "why": "SSH keys"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(~/.ssh/**)",
+        "Edit(~/.ssh/**)"
+      ],
+      "reason": "Applies to Claude's file tools, and the sandbox applies it to shell commands. A command that Claude retries outside the sandbox, with your approval, isn't covered."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "~/.aws/**",
+        "source": "polyperm:safe-default",
+        "why": "Cloud credentials"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(~/.aws/**)",
+        "Edit(~/.aws/**)"
+      ],
+      "reason": "Applies to Claude's file tools, and the sandbox applies it to shell commands. A command that Claude retries outside the sandbox, with your approval, isn't covered."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "network",
+        "action": "ask",
+        "pattern": "*",
+        "source": "polyperm:safe-default"
+      },
+      "level": "prompt-only",
+      "native": [],
+      "reason": "Claude Code already asks before reaching a host that isn't allowed, unless the permission mode approves it."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm run *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(npm run *)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm test *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(npm test *)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm ci",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(npm ci)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "pnpm run *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(pnpm run *)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "pnpm test *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(pnpm test *)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "yarn run *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(yarn run *)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "yarn test *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(yarn test *)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git status *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(git status *)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git diff *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(git diff *)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git log *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(git log *)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git show *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(git show *)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "src/**",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(/src/**)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "app/**",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(/app/**)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "tests/**",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(/tests/**)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "test/**",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(/test/**)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "registry.npmjs.org",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(domain:registry.npmjs.org)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "registry.yarnpkg.com",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(domain:registry.yarnpkg.com)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "github.com",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(domain:github.com)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "*.github.com",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(domain:*.github.com)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "*.githubusercontent.com",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(domain:*.githubusercontent.com)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git status",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(git status)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "secrets/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(/secrets/**)",
+        "Edit(/secrets/**)"
+      ],
+      "reason": "Applies to Claude's file tools, and the sandbox applies it to shell commands. A command that Claude retries outside the sandbox, with your approval, isn't covered."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": ".github/workflows/**",
+        "source": "polyperm.yaml",
+        "why": "CI changes go through review"
+      },
+      "level": "best-effort",
+      "native": [
+        "Edit(/.github/workflows/**)"
+      ],
+      "reason": "Applies to Claude's file tools, and the sandbox applies it to shell commands. A command that Claude retries outside the sandbox, with your approval, isn't covered."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "docs/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(/docs/**)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml"
+      },
+      "level": "prompt-only",
+      "native": [
+        "sandbox.enabled: true",
+        "sandbox.autoAllowBashIfSandboxed: false"
+      ],
+      "reason": "A repository can't make Claude Code refuse unlisted hosts: sandbox.network.strictAllowlist is honoured only in user or managed settings. Unlisted hosts get a prompt instead. Set unmatched: deny, or strictAllowlist in your user settings, for a hard block."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "delete_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp__github__delete_*"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "merge_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp__github__merge_*"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "get_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp__github__get_*"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "list_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp__github__list_*"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "search_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp__github__search_*"
+      ]
+    },
+    {
+      "target": "claude",
+      "setting": "unmatched: ask",
+      "native": [
+        "defaultMode: acceptEdits"
+      ],
+      "level": "best-effort",
+      "reason": "defaultMode acceptEdits approves some actions without asking (file edits and simple filesystem commands in the working directory)."
+    }
+  ],
+  "notes": [
+    "Claude Code applies a project's allow rules only after you accept its trust dialog for this folder. Deny and ask rules apply right away."
+  ],
+  "diagnostics": [],
+  "skippedTargets": [
+    "codex",
+    "grok-build"
+  ]
+}

@@ -1,0 +1,43 @@
+# The example from the v1 spec, unchanged apart from targets.
+version: 1
+extends: [polyperm:node-web]      # presets, then local files, merged in order
+targets: [claude, codex, grok-build]
+unmatched: ask                    # ask | allow | deny for anything no rule covers (best-effort)
+
+shell:
+  allow:
+    - npm run *
+    - git status
+    - git diff *
+  ask:
+    - cmd: git push *
+      why: Pushes leave your machine
+  deny:
+    - cmd: rm -rf *
+      why: Use git clean or delete files one by one
+    - sudo *
+
+files:
+  read:
+    deny: [.env, .env.*, secrets/**, "**/*.pem"]
+  write:
+    allow: [src/**, tests/**, docs/**]
+    deny:
+      - path: .github/workflows/**
+        why: CI changes go through review
+
+network:
+  allow: [registry.npmjs.org, "*.github.com"]
+  deny: ["*"]                      # everything else
+
+mcp:
+  github:
+    allow: [get_*, list_*, search_*]
+    deny: [delete_*, merge_*]
+
+agents:                           # escape hatches, passed through as-is
+  codex:
+    sandbox: workspace-write
+    allow_runs_outside_sandbox: false
+  claude:
+    defaultMode: acceptEdits

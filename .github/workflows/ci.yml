@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (Node ${{ matrix.node }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        node: [22, 24]
+        include:
+          - os: windows-latest
+            node: 22
+          - os: macos-latest
+            node: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run schema:check
+      - run: npm test
+      - run: npm run build
+      - name: Smoke test the built CLI
+        shell: bash
+        run: |
+          dir=$(mktemp -d)
+          cp test/fixtures/spec-example/polyperm.yaml "$dir/"
+          node dist/cli.js compile --root "$dir"
+          diff "$dir/.claude/settings.json" test/fixtures/spec-example/expected/claude/.claude/settings.json

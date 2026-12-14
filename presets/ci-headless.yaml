@@ -1,0 +1,45 @@
+# polyperm:ci-headless — agents running in CI or unattended.
+# Nobody is there to answer a prompt, so there are no ask rules: anything
+# not allowed is denied, and only the package registry is reachable.
+version: 1
+unmatched: deny
+
+shell:
+  allow:
+    - npm ci
+    - npm run *
+    - npm test *
+    - git status *
+    - git diff *
+    - git log *
+  deny:
+    - cmd: git push *
+      why: CI agents propose changes; people push them
+    - cmd: rm -rf *
+      why: Use git clean, or delete files one by one
+    - cmd: sudo *
+      why: Agents shouldn't need root
+    - cmd: sh
+      why: Blocks piping a download into a shell
+    - cmd: bash
+      why: Blocks piping a download into a shell
+
+files:
+  read:
+    deny:
+      - path: .env
+        why: Holds secrets
+      - path: .env.*
+        why: Holds secrets
+      - path: "**/*.pem"
+        why: Private keys
+      - path: ~/.ssh/**
+        why: SSH keys
+  write:
+    deny:
+      - path: .github/workflows/**
+        why: CI changes go through review
+
+network:
+  allow: [registry.npmjs.org]
+  deny: ["*"]

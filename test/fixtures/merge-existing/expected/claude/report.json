@@ -1,0 +1,46 @@
+{
+  "gaps": [
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "curl *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(curl *)"
+      ],
+      "reason": "Claude Code matches the command text only, so \"/usr/bin/curl\" or \"sh -c 'curl'\" wouldn't match this rule. Turn on the sandbox for an OS-level limit."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm test *",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(npm test *)"
+      ]
+    },
+    {
+      "target": "claude",
+      "setting": "unmatched: deny",
+      "native": [
+        "defaultMode: dontAsk"
+      ],
+      "level": "best-effort",
+      "reason": "dontAsk mode refuses anything not allowed, but it is only the starting mode: anyone can switch modes during a session."
+    }
+  ],
+  "notes": [
+    "Removing 1 hand-written allow rule from .claude/settings.json that polyperm.yaml doesn't have: Bash(ls *)",
+    "Claude Code applies a project's allow rules only after you accept its trust dialog for this folder. Deny and ask rules apply right away."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

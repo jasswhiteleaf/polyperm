@@ -1,0 +1,61 @@
+{
+  "name": "polyperm",
+  "version": "0.0.0",
+  "description": "One permission policy for Claude Code, Codex and Grok Build, with an honest report of what each agent can enforce.",
+  "license": "MIT",
+  "author": "Jaspreet Singh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jasswhiteleaf/polyperm.git"
+  },
+  "type": "module",
+  "bin": {
+    "polyperm": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema.json": "./schema/polyperm.schema.json"
+  },
+  "files": [
+    "dist",
+    "presets",
+    "schema"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:update-golden": "UPDATE_GOLDEN=1 vitest run test/golden.test.ts",
+    "schema": "tsx scripts/export-schema.ts",
+    "schema:check": "tsx scripts/export-schema.ts --check"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "grok-build",
+    "cursor",
+    "permissions",
+    "ai-agents",
+    "security"
+  ],
+  "dependencies": {
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "fast-check": "^4.11.0",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

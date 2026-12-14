@@ -1,0 +1,27 @@
+{
+  "model": "opus",
+  "env": {
+    "FOO": "bar"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(npm test *)"
+    ],
+    "deny": [
+      "Bash(curl *)"
+    ],
+    "additionalDirectories": [
+      "../shared"
+    ],
+    "ask": [],
+    "defaultMode": "dontAsk",
+    "disableBypassPermissionsMode": "disable"
+  },
+  "hooks": {
+    "PreToolUse": []
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "echo hi"
+  }
+}

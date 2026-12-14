@@ -1,0 +1,231 @@
+{
+  "gaps": [
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(.env)",
+        "Edit(.env)"
+      ],
+      "reason": "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env.*",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(.env.*)",
+        "Edit(.env.*)"
+      ],
+      "reason": "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "secrets/**",
+        "source": "polyperm.yaml",
+        "why": "Team secrets"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(/secrets/**)",
+        "Edit(/secrets/**)"
+      ],
+      "reason": "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "**/*.pem",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(**/*.pem)",
+        "Edit(**/*.pem)"
+      ],
+      "reason": "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "~/.ssh/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(~/.ssh/**)",
+        "Edit(~/.ssh/**)"
+      ],
+      "reason": "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "//etc/shadow",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(//etc/shadow)",
+        "Edit(//etc/shadow)"
+      ],
+      "reason": "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "C:\\Users\\dev\\.aws\\credentials",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(//c/Users/dev/.aws/credentials)",
+        "Edit(//c/Users/dev/.aws/credentials)"
+      ],
+      "reason": "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "ask",
+        "pattern": "config/production.json",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(/config/production.json)"
+      ],
+      "reason": "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.read",
+        "action": "allow",
+        "pattern": "docs/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Read(/docs/**)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": ".github/workflows/**",
+        "source": "polyperm.yaml",
+        "why": "CI changes go through review"
+      },
+      "level": "best-effort",
+      "native": [
+        "Edit(/.github/workflows/**)"
+      ],
+      "reason": "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": "**/migrations/*.sql",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Edit(**/migrations/*.sql)"
+      ],
+      "reason": "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.write",
+        "action": "ask",
+        "pattern": "package.json",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Edit(package.json)"
+      ],
+      "reason": "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "src/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(/src/**)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "./tests/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(/tests/**)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "/docs/",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(/docs/)"
+      ]
+    },
+    {
+      "target": "claude",
+      "setting": "unmatched: ask",
+      "native": [],
+      "level": "best-effort",
+      "reason": "Claude Code asks by default, but runs file reads in the working directory and its built-in read-only commands (ls, cat, grep, read-only git) without asking."
+    }
+  ],
+  "notes": [
+    "Claude Code applies a project's allow rules only after you accept its trust dialog for this folder. Deny and ask rules apply right away."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

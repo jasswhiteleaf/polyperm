@@ -1,0 +1,184 @@
+{
+  "gaps": [
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "pastebin.com",
+        "source": "polyperm.yaml",
+        "why": "No uploads to paste sites"
+      },
+      "level": "best-effort",
+      "native": [
+        "WebFetch(domain:pastebin.com)"
+      ],
+      "reason": "Blocks WebFetch, and sandboxed commands through the sandbox's denied list. Commands that run outside the sandbox aren't covered."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml"
+      },
+      "level": "prompt-only",
+      "native": [
+        "sandbox.enabled: true",
+        "sandbox.autoAllowBashIfSandboxed: false"
+      ],
+      "reason": "A repository can't make Claude Code refuse unlisted hosts: sandbox.network.strictAllowlist is honoured only in user or managed settings. Unlisted hosts get a prompt instead. Set unmatched: deny, or strictAllowlist in your user settings, for a hard block."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "network",
+        "action": "ask",
+        "pattern": "api.openai.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "WebFetch(domain:api.openai.com)"
+      ],
+      "reason": "Prompts before WebFetch only. Shell commands reach the host under the shell rules and the sandbox."
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "registry.npmjs.org",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(domain:registry.npmjs.org)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "*.github.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(domain:*.github.com)"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "delete_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp__github__delete_*"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "merge_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp__github__merge_*"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "mcp",
+        "action": "ask",
+        "pattern": "create_pull_request",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp__github__create_pull_request"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "get_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp__github__get_*"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "list_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp__github__list_*"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "search_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp__github__search_*"
+      ]
+    },
+    {
+      "target": "claude",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml",
+        "server": "my.server"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp__my_server__*"
+      ]
+    },
+    {
+      "target": "claude",
+      "setting": "unmatched: ask",
+      "native": [],
+      "level": "best-effort",
+      "reason": "Claude Code asks by default, but runs file reads in the working directory and its built-in read-only commands (ls, cat, grep, read-only git) without asking."
+    }
+  ],
+  "notes": [
+    "Claude Code applies a project's allow rules only after you accept its trust dialog for this folder. Deny and ask rules apply right away."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

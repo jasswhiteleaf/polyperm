@@ -1,0 +1,17 @@
+# Shell allow, ask and deny, with and without reasons, plus the legacy :* form.
+version: 1
+targets: [claude]
+shell:
+  allow:
+    - npm run *
+    - git status
+    - git diff *
+    - make:*
+  ask:
+    - cmd: git push *
+      why: Pushes leave your machine
+  deny:
+    - cmd: rm -rf *
+      why: Use git clean or delete files one by one
+    - sudo *
+    - git push --force *

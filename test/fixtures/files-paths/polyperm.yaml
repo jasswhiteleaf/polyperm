@@ -1,0 +1,24 @@
+# Every path shape: bare names (any depth), anchored paths, a leading
+# double-star, absolute (//), home (~/), ./ and a Windows drive path.
+version: 1
+targets: [claude]
+files:
+  read:
+    allow: [docs/**]
+    ask: [config/production.json]
+    deny:
+      - .env
+      - .env.*
+      - path: secrets/**
+        why: Team secrets
+      - "**/*.pem"
+      - ~/.ssh/**
+      - //etc/shadow
+      - C:\Users\dev\.aws\credentials
+  write:
+    allow: [src/**, ./tests/**, /docs/]
+    ask: [package.json]
+    deny:
+      - path: .github/workflows/**
+        why: CI changes go through review
+      - "**/migrations/*.sql"

@@ -1,0 +1,78 @@
+# Polyperm
+
+One permission policy for every AI coding agent. Write one `polyperm.yaml`; Polyperm writes the native permission config for each agent and tells you plainly where an agent can't enforce a rule.
+
+> **Status: early development.** The Claude Code target works today. Codex and Grok Build (formerly Cursor) targets, `explain`, `check` and the GitHub Action are on the way.
+
+## Try it
+
+```sh
+npm install
+npm run build
+cat > polyperm.yaml <<'YAML'
+version: 1
+extends: [polyperm:node-web]
+targets: [claude]
+shell:
+  deny:
+    - cmd: rm -rf *
+      why: Use git clean or delete files one by one
+YAML
+node dist/cli.js compile
+```
+
+`compile` writes `.claude/settings.json`, keeps every key it doesn't own, and prints which rules Claude Code enforces fully and which only partly, with the reason.
+
+## The policy
+
+```yaml
+version: 1
+extends: [polyperm:safe-default]   # presets, then this file, then polyperm.local.yaml
+targets: [claude, codex, grok-build]
+unmatched: ask                     # ask | allow | deny for anything no rule covers
+
+shell:
+  allow: [npm run *, git status]
+  ask:
+    - cmd: git push *
+      why: Pushes leave your machine
+  deny: [sudo *]
+
+files:
+  read:
+    deny: [.env, .env.*, "**/*.pem"]
+  write:
+    allow: [src/**, tests/**]
+
+network:
+  allow: [registry.npmjs.org, "*.github.com"]
+  deny: ["*"]                      # every host not allowed
+
+mcp:
+  github:
+    allow: [get_*, list_*]
+    deny: [delete_*]
+```
+
+Deny beats ask beats allow, in every agent. `polyperm.local.yaml` (git-ignored) can add rules for you alone, but it can't loosen a team rule. Editors get autocomplete from [`schema/polyperm.schema.json`](schema/polyperm.schema.json).
+
+Presets: `polyperm:safe-default`, `polyperm:node-web`, `polyperm:ci-headless` (see [`presets/`](presets)).
+
+## Agents
+
+- [Claude Code](docs/agents/claude-code.md)
+
+## Development
+
+```sh
+npm ci
+npm test                    # unit, golden and never-weaker property tests
+npm run test:update-golden  # after a deliberate output change; review the diff
+npm run schema              # regenerate the JSON Schema
+```
+
+Requires Node 22.12 or later.
+
+## License
+
+MIT
