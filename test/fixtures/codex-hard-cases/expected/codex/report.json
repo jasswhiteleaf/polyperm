@@ -1,0 +1,265 @@
+{
+  "gaps": [
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "git * main",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Codex rules match whole words from the start of a command and have no wildcards, so a `*` anywhere but at the very end can't be written as a Codex rule. The sandbox still limits what the command can touch."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "curl * | sh",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Codex rules match whole words from the start of a command and have no wildcards, so a `*` anywhere but at the very end can't be written as a Codex rule. The sandbox still limits what the command can touch."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "bash",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Codex rules match prefixes, so a rule for bare \"bash\" would also catch \"bash -lc ...\", which Codex uses to run every command it can't split. Polyperm leaves it out rather than break Codex. The sandbox still limits what a piped script can reach."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "npm run deploy *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "prefix_rule(pattern=[[\"npm\", \"/bin/npm\", \"/usr/bin/npm\", \"/usr/local/bin/npm\", \"/opt/homebrew/bin/npm\"], \"run\", \"deploy\"], decision=\"forbidden\")"
+      ],
+      "reason": "Codex compares the command's words from the start, so a reordered or split form (such as \"env npm run deploy\"), or a script Codex can't split (one with redirects, $(...) or loops), wouldn't match. The sandbox still limits what any command can touch."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Codex rules match whole words from the start of a command and have no wildcards, so a `*` anywhere but at the very end can't be written as a Codex rule. The sandbox still limits what the command can touch."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "ask",
+        "pattern": "git commit -m \"wip *\"",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Codex rules match whole words from the start of a command and have no wildcards, so a `*` anywhere but at the very end can't be written as a Codex rule. The sandbox still limits what the command can touch."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "ask",
+        "pattern": "docker *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "prefix_rule(pattern=[[\"docker\", \"/bin/docker\", \"/usr/bin/docker\", \"/usr/local/bin/docker\", \"/opt/homebrew/bin/docker\"]], decision=\"prompt\")"
+      ],
+      "reason": "Codex compares the command's words from the start, so a reordered form or a script Codex can't split runs without this prompt, inside the sandbox."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "secrets/",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "filesystem.\":workspace_roots\".\"**/secrets\" = \"deny\"",
+        "filesystem.\":workspace_roots\".\"**/secrets/**\" = \"deny\""
+      ],
+      "reason": "The sandbox stops every command Codex runs from reading this path (and from writing it). Codex expands a deny glob when each command starts, so a matching file that the command creates itself isn't covered. Codex can ask you to rerun a blocked command outside the sandbox, and the rule doesn't apply there. Set agents.codex.sandbox_escalation: false to make it a hard limit."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.read",
+        "action": "ask",
+        "pattern": "config/prod.json",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "filesystem.\":workspace_roots\".\"config/prod.json\" = \"deny\""
+      ],
+      "reason": "The sandbox stops every command Codex runs from reading this path (and from writing it). Codex has no file prompt: it blocks the command, then asks you before running it outside the sandbox. Codex can ask you to rerun a blocked command outside the sandbox, and the rule doesn't apply there. Set agents.codex.sandbox_escalation: false to make it a hard limit."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": "secrets/public/keep.txt",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "filesystem.\":workspace_roots\".\"secrets/public/keep.txt\" = \"read\""
+      ],
+      "reason": "The sandbox makes this path read-only for every command Codex runs. Codex can ask you to rerun a blocked command outside the sandbox, and the rule doesn't apply there. Set agents.codex.sandbox_escalation: false to make it a hard limit."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": "*.lock",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Codex can block a glob completely (deny), but can't make a glob read-only, so writes to it aren't limited. Use a directory or exact path, or add it to files.read.deny."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": "build/",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "filesystem.\":workspace_roots\".\"build\" = \"read\""
+      ],
+      "reason": "Written for \"build\" at the repository root only: Codex can make a path read-only, but not by glob, so copies deeper in the tree stay writable. Codex can ask you to rerun a blocked command outside the sandbox, and the rule doesn't apply there. Set agents.codex.sandbox_escalation: false to make it a hard limit."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.write",
+        "action": "ask",
+        "pattern": "package.json",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "filesystem.\":workspace_roots\".\"package.json\" = \"read\""
+      ],
+      "reason": "Written for \"package.json\" at the repository root only: Codex can make a path read-only, but not by glob, so copies deeper in the tree stay writable. Codex has no file prompt: it blocks the command, then asks you before running it outside the sandbox. Codex can ask you to rerun a blocked command outside the sandbox, and the rule doesn't apply there. Set agents.codex.sandbox_escalation: false to make it a hard limit."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "secrets/public/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [],
+      "reason": "The workspace profile already lets commands write inside the repository."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "node_modules/",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [],
+      "reason": "The workspace profile already lets commands write inside the repository."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "tracker.example.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "network.domains.\"tracker.example.com\" = \"deny\""
+      ],
+      "reason": "The network proxy blocks this host for sandboxed commands. The proxy covers commands Codex runs; Codex's hosted web search and MCP tools don't go through it. Codex can ask you to rerun a blocked command outside the sandbox, and the rule doesn't apply there. Set agents.codex.sandbox_escalation: false to make it a hard limit."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "ads-*.example.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Codex domain rules take an exact host or a leading \"*.\" only."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "network",
+        "action": "ask",
+        "pattern": "api.example.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "network.domains.\"api.example.com\" = \"deny\""
+      ],
+      "reason": "Codex has no network prompt: the host stays off the allow list, so the sandbox blocks it and Codex asks before rerunning the command outside the sandbox. The proxy covers commands Codex runs; Codex's hosted web search and MCP tools don't go through it."
+    },
+    {
+      "target": "codex",
+      "setting": "unmatched: allow",
+      "native": [
+        "network.domains.\"*\" = \"allow\""
+      ],
+      "level": "enforced",
+      "reason": "Commands no rule covers run inside the sandbox without asking."
+    }
+  ],
+  "notes": [
+    "Codex reads .codex/ only after you trust this project. Until then none of these rules apply, deny rules included.",
+    "If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with --sandbox, Codex uses that instead of the polyperm profile, and the file and network rules don't apply."
+  ],
+  "diagnostics": [
+    {
+      "source": "polyperm.yaml",
+      "severity": "warning",
+      "message": "shell deny \"curl * | sh\" contains a shell operator. Agents split compound commands and match each part on its own, so this rule may never match. Write one rule per command."
+    },
+    {
+      "source": "polyperm.yaml",
+      "severity": "warning",
+      "message": "network deny \"ads-*.example.com\": only a leading \"*.\" wildcard works everywhere. Claude Code's sandbox ignores other wildcards."
+    }
+  ],
+  "skippedTargets": []
+}

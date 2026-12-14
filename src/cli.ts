@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { compile, writeFiles } from "./compile.js";
-import { LEVEL_ORDER } from "./gaps/index.js";
+import { AGENT_NAMES, explainJson, explainText, summaryLines } from "./explain/index.js";
 import { PolicyError } from "./policy/load.js";
 import { policyJsonSchema } from "./schema/json-schema.js";
 
@@ -11,6 +11,7 @@ const HELP = `polyperm — one permission policy for every AI coding agent
 
 Usage:
   polyperm compile [options]   Write native permission files from polyperm.yaml
+  polyperm explain [options]   Show what each agent enforces, and where it can't
   polyperm schema              Print the JSON Schema for polyperm.yaml
 
 Options for compile:
@@ -20,13 +21,19 @@ Options for compile:
       --force           Write even if it removes hand-written deny or ask rules
       --dry-run         Show what would change without writing
       --no-local        Ignore polyperm.local.yaml
+
+Options for explain:
+  -c, --config, --root, --no-local   As for compile
+      --agent <name>    Only this agent (claude, codex)
+      --json            Print JSON instead of text
+
   -h, --help            Show this help
   -v, --version         Show the version
 
-Coming in later releases: init, import, explain, check, test.
+Coming in later releases: init, import, check, test.
 `;
 
-const LATER = new Set(["init", "import", "explain", "check", "test"]);
+const LATER = new Set(["init", "import", "check", "test"]);
 
 function version(): string {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
@@ -44,6 +51,8 @@ function main(argv: string[]): number {
       force: { type: "boolean" },
       "dry-run": { type: "boolean" },
       "no-local": { type: "boolean" },
+      agent: { type: "string" },
+      json: { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -65,7 +74,7 @@ function main(argv: string[]): number {
     console.error(`polyperm ${command} isn't built yet. It's planned for a later release.`);
     return 2;
   }
-  if (command !== "compile") {
+  if (command !== "compile" && command !== "explain") {
     console.error(`Unknown command "${command}". Run polyperm --help.`);
     return 2;
   }
@@ -83,8 +92,21 @@ function main(argv: string[]): number {
   for (const d of result.diagnostics) {
     console.error(`${d.severity}: ${d.source ? `${d.source}: ` : ""}${d.message}`);
   }
+
+  if (command === "explain") {
+    const agent = values.agent === "cursor" ? "grok-build" : values.agent;
+    if (agent && !result.policy.targets.includes(agent as never)) {
+      console.error(`--agent ${agent}: not one of this policy's targets (${result.policy.targets.join(", ")}).`);
+      return 2;
+    }
+    const opts = agent ? { agent } : {};
+    if (values.json) console.log(JSON.stringify(explainJson(result, opts), null, 2));
+    else process.stdout.write(explainText(result, opts));
+    return 0;
+  }
+
   for (const t of result.skippedTargets) {
-    console.error(`note: the ${t} target isn't built yet, so nothing was written for it.`);
+    console.error(`note: the ${AGENT_NAMES[t] ?? t} target isn't built yet, so nothing was written for it.`);
   }
   if (result.blockers.length) {
     for (const b of result.blockers) console.error(`error: ${b}`);
@@ -101,37 +123,14 @@ function main(argv: string[]): number {
     for (const f of result.files) console.log(`${written.includes(f.path) ? "wrote    " : "unchanged"}  ${f.path}`);
   }
 
-  // Short gap summary; `polyperm explain` will give the full report.
-  const byTarget = new Map<string, Map<string, number>>();
-  for (const g of result.gaps) {
-    const m = byTarget.get(g.target) ?? new Map<string, number>();
-    m.set(g.level, (m.get(g.level) ?? 0) + 1);
-    byTarget.set(g.target, m);
-  }
-  for (const [target, counts] of byTarget) {
-    const parts = LEVEL_ORDER.filter((l) => counts.get(l)).map((l) => `${counts.get(l)} ${l}`);
-    console.log(`\n${target}: ${parts.join(" · ")}`);
-  }
-  const weak = result.gaps.filter((g) => g.level !== "enforced" && g.rule?.action !== "allow");
-  if (weak.length) {
-    console.log("\nNot fully enforced:");
-    const byReason = new Map<string, typeof weak>();
-    for (const g of weak) {
-      const key = `${g.target}\u0000${g.level}\u0000${g.reason ?? ""}`;
-      byReason.set(key, [...(byReason.get(key) ?? []), g]);
-    }
-    for (const group of byReason.values()) {
-      const head = group[0]!;
-      for (const g of group) {
-        const what = g.rule
-          ? `${g.rule.action.padEnd(5)} ${g.rule.domain.padEnd(11)} ${g.rule.server ? `${g.rule.server}: ` : ""}${g.rule.pattern}`
-          : g.setting;
-        console.log(`  ${what}`);
-      }
-      console.log(`    ${head.target} ${head.level}: ${head.reason ?? ""}\n`);
-    }
-  }
-  for (const n of result.notes) console.log(`\n${n}`);
+  console.log("");
+  for (const line of summaryLines(result)) console.log(line);
+  const weak = new Set(
+    result.gaps
+      .filter((g) => g.level !== "enforced" && g.rule?.action !== "allow")
+      .map((g) => (g.rule ? `${g.rule.domain} ${g.rule.server ?? ""} ${g.rule.action} ${g.rule.pattern}` : g.setting)),
+  ).size;
+  if (weak) console.log(`\n${weak} rule${weak === 1 ? " isn't" : "s aren't"} fully enforced in every agent. Run \`polyperm explain\` to see why.`);
   return 0;
 }
 

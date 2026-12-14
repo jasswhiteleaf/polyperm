@@ -1,0 +1,17 @@
+polyperm explain — 1 agent, 2 rules
+
+Claude Code    1 enforced · 2 best-effort
+
+Not fully enforced:
+  deny  shell   curl *
+        Claude Code  best-effort   Claude Code matches the command text only, so
+                                   "/usr/bin/curl" or "sh -c 'curl'" wouldn't match this
+                                   rule. Turn on the sandbox for an OS-level limit.
+  unmatched: deny
+        Claude Code  best-effort   dontAsk mode refuses anything not allowed, but it is
+                                   only the starting mode: anyone can switch modes
+                                   during a session.
+
+Notes:
+  - Claude Code applies a project's allow rules only after you accept its trust dialog
+    for this folder. Deny and ask rules apply right away.

@@ -226,6 +226,58 @@ describe("compile safety", () => {
 
   it("reports targets that aren't built yet instead of pretending", () => {
     const root = repo({ "polyperm.yaml": "version: 1\n" });
-    expect(compile({ root }).skippedTargets).toEqual(["codex", "grok-build"]);
+    expect(compile({ root }).skippedTargets).toEqual(["grok-build"]);
+  });
+});
+
+describe("codex target pieces", () => {
+  it("turns shell patterns into Codex prefixes, or says why it can't", async () => {
+    const { shellPrefix } = await import("../src/targets/codex/shell.js");
+    expect(shellPrefix("git push *")).toEqual({ ok: true, tokens: ["git", "push"], widened: false });
+    expect(shellPrefix("make:*")).toEqual({ ok: true, tokens: ["make"], widened: false });
+    expect(shellPrefix("git status")).toEqual({ ok: true, tokens: ["git", "status"], widened: true });
+    expect(shellPrefix(`git commit -m "two words"`)).toEqual({ ok: true, tokens: ["git", "commit", "-m", "two words"], widened: true });
+    expect(shellPrefix("git * main").ok).toBe(false);
+    expect(shellPrefix("npm run test*").ok).toBe(false);
+    expect(shellPrefix("*").ok).toBe(false);
+    expect(shellPrefix("curl x | sh").ok).toBe(false);
+  });
+
+  it("maps Polyperm paths to Codex profile keys", async () => {
+    const { codexPath } = await import("../src/targets/codex/paths.js");
+    expect(codexPath(".env")).toEqual({ scope: "workspace", key: "**/.env", glob: true, rootOnly: ".env" });
+    expect(codexPath(".env.*")).toEqual({ scope: "workspace", key: "**/.env.*", glob: true });
+    expect(codexPath("secrets/**")).toEqual({ scope: "workspace", key: "secrets", glob: false });
+    expect(codexPath("/docs/")).toEqual({ scope: "workspace", key: "docs", glob: false });
+    expect(codexPath("./tests/**")).toEqual({ scope: "workspace", key: "tests", glob: false });
+    expect(codexPath("**/*.pem")).toEqual({ scope: "workspace", key: "**/*.pem", glob: true });
+    expect(codexPath("~/.ssh/**")).toEqual({ scope: "absolute", key: "~/.ssh", glob: false });
+    expect(codexPath("//etc/shadow")).toEqual({ scope: "absolute", key: "/etc/shadow", glob: false });
+  });
+
+  it("refuses to write over hand-written Codex settings that would undo the profile", async () => {
+    const root = repo({
+      "polyperm.yaml": "version: 1\ntargets: [codex]\nfiles:\n  read:\n    deny: [.env]\n",
+      ".codex/config.toml": 'sandbox_mode = "danger-full-access"\n',
+    });
+    const result = compile({ root });
+    expect(result.blockers.join("\n")).toMatch(/sandbox_mode/);
+  });
+
+  it("refuses to replace a rules file Polyperm didn't write, unless forced", () => {
+    const root = repo({
+      "polyperm.yaml": "version: 1\ntargets: [codex]\nshell:\n  deny: [sudo *]\n",
+      ".codex/rules/polyperm.rules": 'prefix_rule(pattern=["git"], decision="forbidden")\n',
+    });
+    expect(compile({ root }).blockers.join("\n")).toMatch(/wasn't written by Polyperm/);
+    expect(compile({ root, force: true }).blockers).toEqual([]);
+  });
+
+  it("asks for network_proxy in an existing [features] table instead of breaking the TOML", () => {
+    const root = repo({
+      "polyperm.yaml": "version: 1\ntargets: [codex]\nnetwork:\n  allow: [registry.npmjs.org]\n",
+      ".codex/config.toml": "[features]\nweb_search = true\n",
+    });
+    expect(compile({ root }).blockers.join("\n")).toMatch(/network_proxy = true/);
   });
 });

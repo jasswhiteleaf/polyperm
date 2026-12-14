@@ -272,7 +272,5 @@
       "message": "ignored local unmatched: allow; the team policy says ask and a local file can only make it stricter"
     }
   ],
-  "skippedTargets": [
-    "codex"
-  ]
+  "skippedTargets": []
 }

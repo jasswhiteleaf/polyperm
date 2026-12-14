@@ -1,0 +1,10 @@
+# Team Codex settings
+model = "gpt-5.5-codex"
+model_reasoning_effort = "high"
+
+[features]
+network_proxy = true
+
+[mcp_servers.docs]
+command = "npx"
+args = ["-y", "docs-mcp"]
