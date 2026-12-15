@@ -1,0 +1,107 @@
+polyperm explain — 1 agent, 18 rules
+
+Codex    3 enforced · 9 best-effort · 7 not possible
+
+Not fully enforced:
+  deny  shell   git * main
+        Codex  not possible  Codex rules match whole words from the start of a command
+                             and have no wildcards, so a `*` anywhere but at the very
+                             end can't be written as a Codex rule. The sandbox still
+                             limits what the command can touch.
+  deny  shell   curl * | sh
+        Codex  not possible  Codex rules match whole words from the start of a command
+                             and have no wildcards, so a `*` anywhere but at the very
+                             end can't be written as a Codex rule. The sandbox still
+                             limits what the command can touch.
+  deny  shell   bash
+        Codex  not possible  Codex rules match prefixes, so this rule would also catch
+                             "bash -lc ...", which Codex uses to run every command it
+                             can't split. Polyperm leaves it out rather than break
+                             Codex. The sandbox still limits what a piped script can
+                             reach.
+  deny  shell   npm run deploy *
+        Codex  best-effort   Codex compares the command's words from the start, so a
+                             reordered or split form (such as "env npm run deploy"), or
+                             a script Codex can't split (one with redirects, $(...) or
+                             loops), wouldn't match. The sandbox still limits what any
+                             command can touch.
+  deny  shell   *
+        Codex  not possible  Codex rules match whole words from the start of a command
+                             and have no wildcards, so a `*` anywhere but at the very
+                             end can't be written as a Codex rule. The sandbox still
+                             limits what the command can touch.
+  ask   shell   git commit -m "wip *"
+        Codex  not possible  Codex rules match whole words from the start of a command
+                             and have no wildcards, so a `*` anywhere but at the very
+                             end can't be written as a Codex rule. The sandbox still
+                             limits what the command can touch.
+  ask   shell   docker *
+        Codex  best-effort   Codex compares the command's words from the start, so a
+                             reordered form or a script Codex can't split runs without
+                             this prompt, inside the sandbox.
+  deny  read    secrets/
+        Codex  best-effort   The sandbox stops every command Codex runs from reading
+                             this path (and from writing it). Codex expands a deny glob
+                             when each command starts, so a matching file that the
+                             command creates itself isn't covered. Codex can ask you to
+                             rerun a blocked command outside the sandbox, and the rule
+                             doesn't apply there. Set agents.codex.sandbox_escalation:
+                             false to make it a hard limit.
+  ask   read    config/prod.json
+        Codex  best-effort   The sandbox stops every command Codex runs from reading
+                             this path (and from writing it). Codex has no file prompt:
+                             it blocks the command, then asks you before running it
+                             outside the sandbox. Codex can ask you to rerun a blocked
+                             command outside the sandbox, and the rule doesn't apply
+                             there. Set agents.codex.sandbox_escalation: false to make
+                             it a hard limit.
+  deny  write   secrets/public/keep.txt
+        Codex  best-effort   The sandbox makes this path read-only for every command
+                             Codex runs. Codex can ask you to rerun a blocked command
+                             outside the sandbox, and the rule doesn't apply there. Set
+                             agents.codex.sandbox_escalation: false to make it a hard
+                             limit.
+  deny  write   *.lock
+        Codex  not possible  Codex can block a glob completely (deny), but can't make a
+                             glob read-only, so writes to it aren't limited. Use a
+                             directory or exact path, or add it to files.read.deny.
+  deny  write   build/
+        Codex  best-effort   Written for "build" at the repository root only: Codex can
+                             make a path read-only, but not by glob, so copies deeper in
+                             the tree stay writable. Codex can ask you to rerun a
+                             blocked command outside the sandbox, and the rule doesn't
+                             apply there. Set agents.codex.sandbox_escalation: false to
+                             make it a hard limit.
+  ask   write   package.json
+        Codex  best-effort   Written for "package.json" at the repository root only:
+                             Codex can make a path read-only, but not by glob, so copies
+                             deeper in the tree stay writable. Codex has no file prompt:
+                             it blocks the command, then asks you before running it
+                             outside the sandbox. Codex can ask you to rerun a blocked
+                             command outside the sandbox, and the rule doesn't apply
+                             there. Set agents.codex.sandbox_escalation: false to make
+                             it a hard limit.
+  deny  network tracker.example.com
+        Codex  best-effort   The network proxy blocks this host for sandboxed commands.
+                             The proxy covers commands Codex runs; Codex's hosted web
+                             search and MCP tools don't go through it. Codex can ask you
+                             to rerun a blocked command outside the sandbox, and the
+                             rule doesn't apply there. Set
+                             agents.codex.sandbox_escalation: false to make it a hard
+                             limit.
+  deny  network ads-*.example.com
+        Codex  not possible  Codex domain rules take an exact host or a leading "*."
+                             only.
+  ask   network api.example.com
+        Codex  best-effort   Codex has no network prompt: the host stays off the allow
+                             list, so the sandbox blocks it and Codex asks before
+                             rerunning the command outside the sandbox. The proxy covers
+                             commands Codex runs; Codex's hosted web search and MCP
+                             tools don't go through it.
+
+Notes:
+  - Codex reads .codex/ only after you trust this project. Until then none of these
+    rules apply, deny rules included.
+  - If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with
+    --sandbox, Codex uses that instead of the polyperm profile, and the file and network
+    rules don't apply.

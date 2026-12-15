@@ -2,7 +2,7 @@
 
 One permission policy for every AI coding agent. Write one `polyperm.yaml`; Polyperm writes the native permission config for each agent and tells you plainly where an agent can't enforce a rule.
 
-> **Status: early development.** The Claude Code target works today. Codex and Grok Build (formerly Cursor) targets, `explain`, `check` and the GitHub Action are on the way.
+> **Status: early development.** The Claude Code and Codex targets and `explain` work today. The Grok Build (formerly Cursor) target, `check` and the GitHub Action are on the way.
 
 ## Try it
 
@@ -12,16 +12,17 @@ npm run build
 cat > polyperm.yaml <<'YAML'
 version: 1
 extends: [polyperm:node-web]
-targets: [claude]
+targets: [claude, codex]
 shell:
   deny:
     - cmd: rm -rf *
       why: Use git clean or delete files one by one
 YAML
 node dist/cli.js compile
+node dist/cli.js explain
 ```
 
-`compile` writes `.claude/settings.json`, keeps every key it doesn't own, and prints which rules Claude Code enforces fully and which only partly, with the reason.
+`compile` writes `.claude/settings.json`, `.codex/rules/polyperm.rules` and a marked block in `.codex/config.toml`, keeping everything it doesn't own. `explain` shows, rule by rule, which agents enforce it fully, which only partly, and why. Add `--json` for tools, or `--agent codex` for one agent.
 
 ## The policy
 

@@ -1,13 +1,16 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { parse as parseToml } from "smol-toml";
 import { describe, expect, it } from "vitest";
 import { compile, writeFiles } from "../src/compile.js";
+import { explainText } from "../src/explain/index.js";
 import { FIXTURES, fixtureNames, stageFixture } from "./helpers/fixture.js";
 
 /**
  * Golden files: each fixture compiles to the expected native files and gap
- * report. To update after a deliberate change, run `npm run test:update-golden`
- * and review the diff; snapshot updates need a reviewer.
+ * report for every target it names. To update after a deliberate change, run
+ * `npm run test:update-golden` and review the diff; snapshot updates need a
+ * reviewer.
  */
 const UPDATE = process.env.UPDATE_GOLDEN === "1";
 
@@ -29,20 +32,30 @@ describe("golden fixtures", () => {
   });
 
   for (const name of names) {
-    it(`${name}: compiles .claude/settings.json`, () => {
+    it(`${name}: compiles every target's native files`, () => {
       const root = stageFixture(name);
       const result = compile({ root });
       expect(result.blockers).toEqual([]);
       writeFiles(root, result);
-      const expected = join(FIXTURES, name, "expected", "claude");
-      golden(join(expected, ".claude", "settings.json"), readFileSync(join(root, ".claude/settings.json"), "utf8"));
-      const report = {
-        gaps: result.gaps,
-        notes: result.notes,
-        diagnostics: result.diagnostics,
-        skippedTargets: result.skippedTargets,
-      };
-      golden(join(expected, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+      for (const t of result.byTarget) {
+        const expected = join(FIXTURES, name, "expected", t.target);
+        for (const f of result.files.filter((x) => x.target === t.target)) {
+          const text = readFileSync(join(root, f.path), "utf8");
+          golden(join(expected, f.path), text);
+          // Round trip: generated TOML and JSON parse cleanly.
+          if (f.path.endsWith(".toml")) expect(() => parseToml(text)).not.toThrow();
+          if (f.path.endsWith(".json")) expect(() => JSON.parse(text)).not.toThrow();
+        }
+        const report = {
+          gaps: t.gaps,
+          notes: t.notes,
+          diagnostics: result.diagnostics,
+          skippedTargets: result.skippedTargets,
+        };
+        golden(join(expected, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+      }
+
+      golden(join(FIXTURES, name, "expected", "explain.txt"), explainText(result));
 
       // Compiling again over our own output changes nothing.
       const again = compile({ root });

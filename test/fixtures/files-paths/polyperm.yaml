@@ -1,7 +1,7 @@
 # Every path shape: bare names (any depth), anchored paths, a leading
 # double-star, absolute (//), home (~/), ./ and a Windows drive path.
 version: 1
-targets: [claude]
+targets: [claude, codex]
 files:
   read:
     allow: [docs/**]

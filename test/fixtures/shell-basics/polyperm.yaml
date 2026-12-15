@@ -1,6 +1,6 @@
 # Shell allow, ask and deny, with and without reasons, plus the legacy :* form.
 version: 1
-targets: [claude]
+targets: [claude, codex]
 shell:
   allow:
     - npm run *

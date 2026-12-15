@@ -1,0 +1,123 @@
+{
+  "gaps": [
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "rm -rf *",
+        "source": "polyperm.yaml",
+        "why": "Use git clean or delete files one by one"
+      },
+      "level": "best-effort",
+      "native": [
+        "prefix_rule(pattern=[[\"rm\", \"/bin/rm\", \"/usr/bin/rm\", \"/usr/local/bin/rm\", \"/opt/homebrew/bin/rm\"], \"-rf\"], decision=\"forbidden\")"
+      ],
+      "reason": "Codex compares the command's words from the start, so a reordered or split form (such as \"rm -r -f\"), or a script Codex can't split (one with redirects, $(...) or loops), wouldn't match. The sandbox still limits what any command can touch."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "sudo *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "prefix_rule(pattern=[[\"sudo\", \"/bin/sudo\", \"/usr/bin/sudo\", \"/usr/local/bin/sudo\", \"/opt/homebrew/bin/sudo\"]], decision=\"forbidden\")"
+      ],
+      "reason": "Codex compares the command's words from the start, so a reordered or split form (such as \"env sudo\"), or a script Codex can't split (one with redirects, $(...) or loops), wouldn't match. The sandbox still limits what any command can touch."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "git push --force *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "prefix_rule(pattern=[[\"git\", \"/bin/git\", \"/usr/bin/git\", \"/usr/local/bin/git\", \"/opt/homebrew/bin/git\"], \"push\", \"--force\"], decision=\"forbidden\")"
+      ],
+      "reason": "Codex compares the command's words from the start, so a reordered or split form (such as \"env git push --force\"), or a script Codex can't split (one with redirects, $(...) or loops), wouldn't match. The sandbox still limits what any command can touch."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "ask",
+        "pattern": "git push *",
+        "source": "polyperm.yaml",
+        "why": "Pushes leave your machine"
+      },
+      "level": "best-effort",
+      "native": [
+        "prefix_rule(pattern=[[\"git\", \"/bin/git\", \"/usr/bin/git\", \"/usr/local/bin/git\", \"/opt/homebrew/bin/git\"], \"push\"], decision=\"prompt\")"
+      ],
+      "reason": "Codex compares the command's words from the start, so a reordered form or a script Codex can't split runs without this prompt, inside the sandbox."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm run *",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [],
+      "reason": "Runs inside the sandbox without asking. Polyperm doesn't write a Codex allow rule, because Codex runs allowed commands outside the sandbox; set agents.codex.allow_runs_outside_sandbox to change that."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git status",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [],
+      "reason": "Runs inside the sandbox without asking. Polyperm doesn't write a Codex allow rule, because Codex runs allowed commands outside the sandbox; set agents.codex.allow_runs_outside_sandbox to change that."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git diff *",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [],
+      "reason": "Runs inside the sandbox without asking. Polyperm doesn't write a Codex allow rule, because Codex runs allowed commands outside the sandbox; set agents.codex.allow_runs_outside_sandbox to change that."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "make *",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [],
+      "reason": "Runs inside the sandbox without asking. Polyperm doesn't write a Codex allow rule, because Codex runs allowed commands outside the sandbox; set agents.codex.allow_runs_outside_sandbox to change that."
+    },
+    {
+      "target": "codex",
+      "setting": "unmatched: ask",
+      "native": [],
+      "level": "best-effort",
+      "reason": "Codex runs commands no rule covers inside the sandbox without asking. It asks only when a command needs more than the sandbox allows."
+    }
+  ],
+  "notes": [
+    "Codex reads .codex/ only after you trust this project. Until then none of these rules apply, deny rules included.",
+    "If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with --sandbox, Codex uses that instead of the polyperm profile, and the file and network rules don't apply."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

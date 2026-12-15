@@ -1,0 +1,33 @@
+# Every agents.codex option: allow rules outside the sandbox, no sandbox
+# escalation, MCP tool filters, a read-only base and a glob scan depth.
+version: 1
+targets: [codex]
+unmatched: deny
+shell:
+  allow:
+    - npm test *
+    - git status
+    - git push *          # clashes with a deny Codex can't express, so it's left out
+  deny:
+    - git * --force
+    - cmd: npm publish *
+      why: Releases go through CI
+files:
+  read:
+    deny: ["**/*.pem", .env]
+  write:
+    allow: [src/**, dist/, "generated/*.ts"]
+    deny: [src/vendor/**]
+network:
+  allow: [registry.npmjs.org]
+mcp:
+  github:
+    ask: [create_pull_request]
+    deny: [delete_repo, merge_*]
+agents:
+  codex:
+    sandbox: read-only
+    allow_runs_outside_sandbox: true
+    sandbox_escalation: false
+    mcp_tool_filters: true
+    glob_scan_max_depth: 4

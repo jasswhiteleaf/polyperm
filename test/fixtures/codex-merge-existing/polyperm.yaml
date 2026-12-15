@@ -1,0 +1,11 @@
+# Compiling into an existing .codex/config.toml keeps the user's settings
+# byte for byte, uses their [features] table, and leaves other rules files alone.
+version: 1
+targets: [codex]
+shell:
+  deny: [rm -rf *]
+files:
+  read:
+    deny: [.env]
+network:
+  allow: [registry.npmjs.org]

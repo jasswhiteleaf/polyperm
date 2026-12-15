@@ -112,26 +112,26 @@ Rules for the format:
 
 ## Compile mapping per agent
 
-Each Polyperm rule becomes the closest native rule, and every cell carries an enforcement level for the gap report. Cells marked "verify" rest on a docs gap and are the first thing to test in that agent's build week.
+Each Polyperm rule becomes the closest native rule, and every cell carries an enforcement level for the gap report. Cells marked "verify" rest on a docs gap and are the first thing to test in that agent's build week. Cells marked "Tested" were checked against the real agent; the Codex column was tested against Codex 0.177.4 on Dec 14, 2026, with details in [docs/agents/codex.md](agents/codex.md).
 
 | Polyperm rule | Claude Code | Codex | Grok Build terminal | Grok Build Agents Window |
 | --- | --- | --- | --- | --- |
 | `shell.allow` | `Bash(...)` in `allow`. Prompt-free, text match | No rule by default, since sandboxed commands already run. With `allow_runs_outside_sandbox`, `prefix_rule(decision="allow")` | `{ action = "allow", tool = "bash" }` | `terminalAllowlist`, as `npm:run*` |
 | `shell.ask` | `Bash(...)` in `ask` | `prefix_rule(decision="prompt")` | No ask: left out of allow, so the mode's default prompt applies. Gap: prompt-only | Left out of allowlist. Gap: prompt-only |
-| `shell.deny` | `Bash(...)` in `deny`. Gap: best-effort, text match only | `prefix_rule(decision="forbidden")`. Prefix patterns only; a `*` mid-pattern is not possible | `{ action = "deny", tool = "bash" }` | Not possible. Gap: none |
-| `files.read.deny` | `Read(path)` in `deny`, also blocks Edit and Write | Profile `filesystem."path" = "deny"`. Enforced by sandbox | Sandbox profile `deny = [...]`. Enforced by sandbox | Not possible |
-| `files.write.allow` | `Edit(path)` in `allow` | Profile `filesystem."path" = "write"` | Workspace profile already allows writes; narrower allow is best-effort | Not possible |
-| `files.write.deny` | `Edit(path)` in `deny` | Profile `filesystem."path" = "read"` | Rule with tool `edit` (verify path syntax) | Not possible |
-| `network.allow` | `WebFetch(domain:...)` in `allow`, which also feeds the sandbox domain list | Profile `network.domains."host" = "allow"` plus `features.network_proxy` (verify it can be set per project) | Not documented. Gap: none | Not possible |
-| `network.deny: ["*"]` | Sandbox on with only the allowed domains. Not `WebFetch(domain:*)` in deny, because deny beats allow and would block everything | `network.mode = "limited"` | `restrict_network = true`, Linux only | Not possible |
-| `mcp.<server>.allow` | `mcp__server__tool` in `allow` | `enabled_tools` on that server (verify for servers defined elsewhere) | Tool `MCPTool` (verify naming) | `mcpAllowlist`, as `server:tool` |
-| `mcp.<server>.deny` | `mcp__server__tool` in `deny` | `disabled_tools` | Tool `MCPTool`, deny | Not possible |
+| `shell.deny` | `Bash(...)` in `deny`. Gap: best-effort, text match only | `prefix_rule(decision="forbidden")`. Prefix patterns only; a `*` mid-pattern is not possible, and neither is a bare `sh`/`bash` (it would catch Codex's own `bash -lc`). Tested | `{ action = "deny", tool = "bash" }` | Not possible. Gap: none |
+| `files.read.deny` | `Read(path)` in `deny`, also blocks Edit and Write | Profile `filesystem."path" = "deny"`, plus `"glob/**"` for globs. Enforced by sandbox; best-effort while Codex may rerun outside it. Tested | Sandbox profile `deny = [...]`. Enforced by sandbox | Not possible |
+| `files.write.allow` | `Edit(path)` in `allow` | Already writable under `:workspace`; `"path" = "write"` on a read-only base. No globs | Workspace profile already allows writes; narrower allow is best-effort | Not possible |
+| `files.write.deny` | `Edit(path)` in `deny` | Profile `filesystem."path" = "read"`. A glob is not possible (Codex refuses `read` globs). Tested | Rule with tool `edit` (verify path syntax) | Not possible |
+| `network.allow` | `WebFetch(domain:...)` in `allow`, which also feeds the sandbox domain list | Profile `network.domains."host" = "allow"` plus `features.network_proxy`, which a project can set. Tested | Not documented. Gap: none | Not possible |
+| `network.deny: ["*"]` | Sandbox on with only the allowed domains. Not `WebFetch(domain:*)` in deny, because deny beats allow and would block everything | Proxy on with only the allowed hosts (not `network.mode`). Tested | `restrict_network = true`, Linux only | Not possible |
+| `mcp.<server>.allow` | `mcp__server__tool` in `allow` | Nothing. Filters break Codex for users without the server, so MCP rules need `agents.codex.mcp_tool_filters`. Tested | Tool `MCPTool` (verify naming) | `mcpAllowlist`, as `server:tool` |
+| `mcp.<server>.deny` | `mcp__server__tool` in `deny` | `disabled_tools`, exact names only, with the opt-in | Tool `MCPTool`, deny | Not possible |
 | `why:` | Kept in `polyperm.lock.json` and explain only | `justification` on the rule | Explain only | Explain only |
 
 Files Polyperm writes, and how it avoids clobbering your settings:
 
 - **Claude Code:** only the `permissions` key (and `sandbox` when network rules need it) in `.claude/settings.json`. Every other key stays as it is.
-- **Codex:** owns `.codex/rules/polyperm.rules` outright, and writes a `[permissions.polyperm]` profile plus `default_permissions = "polyperm"` inside a marked block in `.codex/config.toml`. Codex refuses `sandbox_mode` and `default_permissions` together, so the writer checks for that.
+- **Codex:** owns `.codex/rules/polyperm.rules` outright, and writes `default_permissions = "polyperm"` in a marked block at the top of `.codex/config.toml` (TOML only allows top-level keys before the first table) and the `[permissions.polyperm]` profile in a marked block at the end. Codex ignores profiles when `sandbox_mode` is set anywhere, so the writer refuses a project file that sets it.
 - **Grok Build:** a marked block in `.grok/config.toml`, a `polyperm` profile in `.grok/sandbox.toml`, and the two arrays in `.cursor/permissions.json`. Grok concatenates user and project arrays, so Polyperm writes only the project file.
 - **`polyperm.lock.json`** records a hash of each section Polyperm owns. That's how `check` tells your edits from its own.
 

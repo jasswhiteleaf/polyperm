@@ -1,0 +1,59 @@
+{
+  "gaps": [
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "rm -rf *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "prefix_rule(pattern=[[\"rm\", \"/bin/rm\", \"/usr/bin/rm\", \"/usr/local/bin/rm\", \"/opt/homebrew/bin/rm\"], \"-rf\"], decision=\"forbidden\")"
+      ],
+      "reason": "Codex compares the command's words from the start, so a reordered or split form (such as \"rm -r -f\"), or a script Codex can't split (one with redirects, $(...) or loops), wouldn't match. The sandbox still limits what any command can touch."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "filesystem.\":workspace_roots\".\"**/.env\" = \"deny\"",
+        "filesystem.\":workspace_roots\".\"**/.env/**\" = \"deny\""
+      ],
+      "reason": "The sandbox stops every command Codex runs from reading this path (and from writing it). Codex expands a deny glob when each command starts, so a matching file that the command creates itself isn't covered. Codex can ask you to rerun a blocked command outside the sandbox, and the rule doesn't apply there. Set agents.codex.sandbox_escalation: false to make it a hard limit."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "registry.npmjs.org",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "network.domains.\"registry.npmjs.org\" = \"allow\""
+      ]
+    },
+    {
+      "target": "codex",
+      "setting": "unmatched: ask",
+      "native": [],
+      "level": "best-effort",
+      "reason": "Codex runs commands no rule covers inside the sandbox without asking. It asks only when a command needs more than the sandbox allows."
+    }
+  ],
+  "notes": [
+    "Codex reads .codex/ only after you trust this project. Until then none of these rules apply, deny rules included.",
+    "If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with --sandbox, Codex uses that instead of the polyperm profile, and the file and network rules don't apply."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

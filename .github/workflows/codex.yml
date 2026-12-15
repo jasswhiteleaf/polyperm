@@ -1,0 +1,41 @@
+name: Real Codex
+
+# Checks the Codex target against a real Codex: `codex execpolicy check` on the
+# generated rules, Codex loading every generated .codex/config.toml, and the
+# sandbox enforcing the spec example's file rules. Pull requests use the
+# pinned version the target was written against; the nightly run also tries
+# the latest Codex, so a format change shows up before users hit it.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  codex:
+    name: Codex ${{ matrix.codex }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        codex: ${{ github.event_name == 'schedule' && fromJSON('["0.177.4", "latest"]') || fromJSON('["0.177.4"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Codex ${{ matrix.codex }}
+        run: npm install --prefix "$RUNNER_TEMP/codex" "@openai/codex@${{ matrix.codex }}"
+      - name: Run the real-Codex tests
+        run: |
+          export CODEX_BIN="$RUNNER_TEMP/codex/node_modules/.bin/codex"
+          "$CODEX_BIN" --version
+          npx vitest run test/codex-real.test.ts

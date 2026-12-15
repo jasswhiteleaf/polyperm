@@ -7,6 +7,11 @@ export function validatePolicy(policy: Policy): Diagnostic[] {
   const out: Diagnostic[] = [];
   for (const r of policy.rules) {
     const where = { source: r.source };
+    // eslint-disable-next-line no-control-regex
+    if (/[\u0000-\u001f\u007f]/.test(r.pattern) || (r.server && /[\u0000-\u001f\u007f]/.test(r.server))) {
+      out.push({ ...where, severity: "error", message: `${r.domain} ${r.action} ${JSON.stringify(r.pattern)}: control characters such as tabs or newlines aren't allowed in a rule` });
+      continue;
+    }
     if (r.domain === "shell") {
       const p = r.pattern;
       const stars = [...p.matchAll(/\*/g)].map((m) => m.index!);

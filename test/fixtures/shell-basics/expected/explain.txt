@@ -1,0 +1,64 @@
+polyperm explain — 2 agents, 8 rules
+
+Claude Code    4 enforced · 5 best-effort
+Codex          4 enforced · 5 best-effort
+
+Not fully enforced:
+  deny  shell   rm -rf *   (Use git clean or delete files one by one)
+        Claude Code  best-effort   Claude Code checks each command in a chain or pipe,
+                                   but only as written, so eval "rm -rf", or a script
+                                   file that runs it, wouldn't match this rule. Turn on
+                                   the sandbox for an OS-level limit.
+        Codex        best-effort   Codex compares the command's words from the start, so
+                                   a reordered or split form (such as "rm -r -f"), or a
+                                   script Codex can't split (one with redirects, $(...)
+                                   or loops), wouldn't match. The sandbox still limits
+                                   what any command can touch.
+  deny  shell   sudo *
+        Claude Code  best-effort   Claude Code checks each command in a chain or pipe,
+                                   but only as written, so eval "sudo", or a script file
+                                   that runs it, wouldn't match this rule. Turn on the
+                                   sandbox for an OS-level limit.
+        Codex        best-effort   Codex compares the command's words from the start, so
+                                   a reordered or split form (such as "env sudo"), or a
+                                   script Codex can't split (one with redirects, $(...)
+                                   or loops), wouldn't match. The sandbox still limits
+                                   what any command can touch.
+  deny  shell   git push --force *
+        Claude Code  best-effort   Claude Code checks each command in a chain or pipe,
+                                   but only as written, so eval "git push --force", or a
+                                   script file that runs it, wouldn't match this rule.
+                                   Turn on the sandbox for an OS-level limit.
+        Codex        best-effort   Codex compares the command's words from the start, so
+                                   a reordered or split form (such as "env git push
+                                   --force"), or a script Codex can't split (one with
+                                   redirects, $(...) or loops), wouldn't match. The
+                                   sandbox still limits what any command can touch.
+  ask   shell   git push *   (Pushes leave your machine)
+        Claude Code  best-effort   Claude Code checks each command in a chain or pipe,
+                                   but only as written, so eval "git push", or a script
+                                   file that runs it, wouldn't trigger this prompt. They
+                                   still prompt unless an allow rule or the permission
+                                   mode approves them.
+        Codex        best-effort   Codex compares the command's words from the start, so
+                                   a reordered form or a script Codex can't split runs
+                                   without this prompt, inside the sandbox.
+  unmatched: ask
+        Claude Code  best-effort   Claude Code asks by default, but runs file reads in
+                                   the working directory and its built-in read-only
+                                   commands (ls, cat, grep, read-only git) without
+                                   asking.
+        Codex        best-effort   Codex runs commands no rule covers inside the sandbox
+                                   without asking. It asks only when a command needs
+                                   more than the sandbox allows.
+
+Notes:
+  - Claude Code reads .claude/settings.json from the folder it starts in. Start it from
+    the repository root: started in a subfolder, none of these rules apply.
+  - Claude Code applies a project's allow rules only after you accept its trust dialog
+    for this folder. Deny and ask rules apply right away.
+  - Codex reads .codex/ only after you trust this project. Until then none of these
+    rules apply, deny rules included.
+  - If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with
+    --sandbox, Codex uses that instead of the polyperm profile, and the file and network
+    rules don't apply.
