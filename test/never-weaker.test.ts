@@ -21,7 +21,7 @@ import { type Decision, type Probe, claudeDecide } from "./helpers/claude-eval.j
  */
 
 const SHELL = ["git push *", "git *", "git status", "git push --force *", "rm -rf *", "rm *", "npm run *", "npm *", "sudo *", "curl *", "make:*", "*"];
-const PATHS = [".env", ".env.*", "secrets/**", "src/**", "src/secret.ts", "**/*.pem", "docs/", "./tests/**", "/build/**", "~/.ssh/**", "//etc/passwd"];
+const PATHS = ["*", ".env", ".env.*", "secrets/**", "src/**", "src/secret.ts", "**/*.pem", "docs/", "./tests/**", "/build/**", "~/.ssh/**", "//etc/passwd"];
 const HOSTS = ["registry.npmjs.org", "*.github.com", "api.github.com", "github.com", "evil.com", "*"];
 const SERVERS = ["github", "my.server"];
 const TOOLS = ["get_*", "delete_*", "get_issue", "delete_repo", "*"];

@@ -30,17 +30,19 @@ export interface ClaudeCompileResult {
   notes: string[];
 }
 
-/** Plain-English reason a Bash deny or ask rule can be sidestepped, with examples for this rule. */
+/**
+ * Plain-English reason a Bash deny or ask rule can be sidestepped, with
+ * examples for this rule. Tested on Claude Code 2.1.346: each part of a
+ * chain or pipe is checked, and so are /usr/bin/x, env/timeout/nice/xargs
+ * wrappers and `bash -c "..."`. `eval`, script files and text piped into a
+ * shell are not.
+ */
 function bashReason(pattern: string, action: "ask" | "deny"): string {
-  const first = pattern.split(" ")[0] ?? "";
   const literal = pattern.replace(/ \*$/, "").replace(/\*/g, "...");
-  const examples =
-    first && first !== "*" && !first.includes("/")
-      ? `"/usr/bin/${literal}" or "sh -c '${literal}'"`
-      : `"sh -c '${literal}'"`;
+  const examples = `eval "${literal}", or a script file that runs it,`;
   return action === "deny"
-    ? `Claude Code matches the command text only, so ${examples} wouldn't match this rule. Turn on the sandbox for an OS-level limit.`
-    : `Claude Code matches the command text only, so ${examples} wouldn't trigger this prompt. They still prompt unless an allow rule or the permission mode approves them.`;
+    ? `Claude Code checks each command in a chain or pipe, but only as written, so ${examples} wouldn't match this rule. Turn on the sandbox for an OS-level limit.`
+    : `Claude Code checks each command in a chain or pipe, but only as written, so ${examples} wouldn't trigger this prompt. They still prompt unless an allow rule or the permission mode approves them.`;
 }
 const FILE_TOOLS_ONLY =
   "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on.";
@@ -178,6 +180,11 @@ export function compileClaude(policy: Policy): ClaudeCompileResult {
 
   gaps.push(unmatchedGap(policy, mode));
 
+  // Tested on Claude Code 2.1.346: started in a subfolder, it didn't load the
+  // repository root's .claude/settings.json, so no rule applied.
+  notes.push(
+    "Claude Code reads .claude/settings.json from the folder it starts in. Start it from the repository root: started in a subfolder, none of these rules apply.",
+  );
   if (lists.allow.length || opts.additionalDirectories) {
     notes.push(
       "Claude Code applies a project's allow rules only after you accept its trust dialog for this folder. Deny and ask rules apply right away.",

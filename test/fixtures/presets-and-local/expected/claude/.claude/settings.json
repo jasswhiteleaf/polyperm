@@ -10,9 +10,9 @@
     "deny": [
       "Bash(rm -rf *)",
       "Bash(sudo *)",
-      "Bash(sh)",
-      "Bash(bash)",
-      "Bash(zsh)",
+      "Bash(sh *)",
+      "Bash(bash *)",
+      "Bash(zsh *)",
       "Read(.env)",
       "Edit(.env)",
       "Read(.env.*)",

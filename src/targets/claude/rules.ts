@@ -20,6 +20,10 @@ export function claudePath(pattern: string): string {
   p = p.replace(/\\/g, "/");
   if (p.startsWith("//") || p.startsWith("~/")) return p;
   if (p.startsWith("./")) p = p.slice(2);
+  // Tested on Claude Code 2.1.346: a bare `*` acts as a whole-tool rule, and
+  // Edit(*) in deny switches off the Edit tool but still lets Write create or
+  // overwrite files. `**` matches every path in the project for both tools.
+  if (p === "*") return "**";
   if (p.startsWith("/")) return p;
   if (p.startsWith("**/")) return p;
   const body = p.endsWith("/") ? p.slice(0, -1) : p;

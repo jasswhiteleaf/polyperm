@@ -12,7 +12,7 @@
       "native": [
         "Bash(curl *)"
       ],
-      "reason": "Claude Code matches the command text only, so \"/usr/bin/curl\" or \"sh -c 'curl'\" wouldn't match this rule. Turn on the sandbox for an OS-level limit."
+      "reason": "Claude Code checks each command in a chain or pipe, but only as written, so eval \"curl\", or a script file that runs it, wouldn't match this rule. Turn on the sandbox for an OS-level limit."
     },
     {
       "target": "claude",
@@ -39,6 +39,7 @@
   ],
   "notes": [
     "Removing 1 hand-written allow rule from .claude/settings.json that polyperm.yaml doesn't have: Bash(ls *)",
+    "Claude Code reads .claude/settings.json from the folder it starts in. Start it from the repository root: started in a subfolder, none of these rules apply.",
     "Claude Code applies a project's allow rules only after you accept its trust dialog for this folder. Deny and ask rules apply right away."
   ],
   "diagnostics": [],
