@@ -2,15 +2,15 @@
 
 Polyperm writes `.claude/settings.json`. It owns `permissions.allow`, `permissions.ask` and `permissions.deny`, plus `permissions.defaultMode` and the other `permissions` keys your policy sets. When the policy has `network.deny: ["*"]`, it also sets `sandbox.enabled` and `sandbox.autoAllowBashIfSandboxed`. Every other key keeps its value and its place in the file.
 
-Checked against Claude Code's [permissions](https://code.claude.com/docs/en/permissions), [settings](https://code.claude.com/docs/en/settings-reference) and [sandbox](https://code.claude.com/docs/en/sandbox-reference) docs on Dec 13, 2026. Not yet tested against a running Claude Code; items marked **verify** stay open until they are.
+Checked against Claude Code's [permissions](https://code.claude.com/docs/en/permissions), [settings](https://code.claude.com/docs/en/settings-reference) and [sandbox](https://code.claude.com/docs/en/sandbox-reference) docs on Dec 13, 2026, and tested against a running Claude Code 2.1.346 on Dec 14, 2026. See [Tested behaviour](#tested-behaviour).
 
 ## Mapping
 
 | Polyperm | Claude Code | Level |
 | --- | --- | --- |
 | `shell.allow` | `Bash(...)` in `allow` | enforced |
-| `shell.ask` | `Bash(...)` in `ask` | best-effort: matches the command text only |
-| `shell.deny` | `Bash(...)` in `deny` | best-effort: `/usr/bin/rm` or `sh -c '...'` slip past |
+| `shell.ask` | `Bash(...)` in `ask` | best-effort: `eval "..."` or a script file slips past |
+| `shell.deny` | `Bash(...)` in `deny` | best-effort: `eval "..."` or a script file slips past |
 | `files.read.allow` / `ask` | `Read(path)` | enforced / best-effort |
 | `files.read.deny` | `Read(path)` and `Edit(path)` in `deny` | best-effort: a script or `grep -r` can still read it |
 | `files.write.*` | `Edit(path)` | enforced for allow, best-effort for ask and deny |
@@ -31,7 +31,9 @@ Checked against Claude Code's [permissions](https://code.claude.com/docs/en/perm
 3. **A `Read` deny doesn't cover NotebookEdit.** It blocks Edit and Write on the same path, but not NotebookEdit, so Polyperm adds an `Edit(path)` deny next to every `Read(path)` deny.
 4. **Path anchoring.** In project settings, `path` is relative to the current directory and `/path` to the project root. Polyperm paths follow gitignore rules relative to the repository root, so a path with a slash in it (`secrets/**`) is written as `/secrets/**`, and a bare name (`.env`) or `**/` pattern keeps its any-depth meaning.
 5. **MCP server names.** Characters such as `.` and spaces become `_` in Claude Code's tool names, so server `my.server` is written as `mcp__my_server__*`.
-6. **Pipelines.** Claude Code matches each part of a compound command on its own, so a rule like `curl * | sh` never matches. The presets deny a bare `sh`, `bash` and `zsh` instead, which catches `curl ... | sh`.
+6. **Pipelines.** Claude Code matches each part of a compound command on its own, so a rule like `curl * | sh` never matches. The presets deny `sh *`, `bash *` and `zsh *` instead. A bare `sh` rule catches `curl ... | sh` but not `curl ... | sh -s -- -y`, the usual installer form, nor `sh -c '...'`.
+7. **`Edit(*)` doesn't stop Write.** A bare `*` acts as a whole-tool rule: `Edit(*)` in `deny` removes the Edit tool, but the Write tool can still create and overwrite files. Polyperm writes the path `*` as `**`, which blocks both.
+8. **Start from the repository root.** Claude Code reads `.claude/settings.json` from the folder it starts in. Started in a subfolder, it didn't load the root's file, so none of the rules applied. `compile` prints a note saying so.
 
 ## Trust
 
@@ -42,8 +44,23 @@ Claude Code applies a project's `allow` rules and `additionalDirectories` only a
 - If the existing file has `deny` or `ask` rules the policy doesn't, `compile` stops and lists them, because writing would remove them. `--force` overrides this.
 - `agents.claude.defaultMode` can't undo `unmatched`: `unmatched: deny` requires `dontAsk`, and `bypassPermissions` requires `unmatched: allow`.
 
-## To verify
+## Tested behaviour
 
-- `sandbox.enabled` from project `.claude/settings.json`. The settings reference lists its scope as any file, but the sandbox reference names only user and local settings files for sandbox settings.
-- `Edit(/docs/)` with a trailing slash matching files under `docs/`.
-- `Bash(sh)` denying the `sh` in `curl ... | sh`.
+Run `node scripts/verify-claude-code/verify.mjs` to repeat these checks. It starts a fake Messages API on 127.0.0.1 that answers each turn with one scripted tool call, so the real `claude` binary makes every permission decision from the project settings each case writes. No model and no Anthropic account are involved. Results below are from Claude Code 2.1.346 in print mode (`claude -p`) on Linux, Dec 14, 2026.
+
+**Sandbox in project settings: honoured.** With `{"sandbox": {"enabled": true}}` in `.claude/settings.json`, a Bash command that writes outside the project fails with "Read-only file system", and the same command runs without the sandbox. `.claude/settings.local.json` behaves the same. In print mode, sandboxed commands were not auto-approved unless `autoAllowBashIfSandboxed` was set to `true`, and setting it to `true` in project settings did auto-approve them, so Polyperm keeps writing `false`.
+
+**Bash deny with pipes and chains.** Claude Code checks every command in a chain (`&&`, `||`, `;`), a pipe, and `$(...)` on its own, and it sees through `/usr/bin/rm`, `command`, `env`, `timeout`, `nice`, `xargs` and `bash -c "..."`. With `Bash(rm *)` denied, all of these were blocked. These still ran: `eval "rm ..."`, `echo "rm ..." | sh`, and a script file that runs `rm`. A bare `Bash(sh)` blocked `... | sh`, `... | /bin/sh`, `... | env sh` and `true && sh`, but not `sh -c`, `sh -s` or `sh script.sh`. `Bash(sh *)` blocked all of them, and the bare `sh` too.
+
+**Edit path patterns.** Paths are matched like gitignore:
+
+| Rule in `deny` | `docs/a.md` | `docs/sub/b.md` | `x/docs/c.md` |
+| --- | --- | --- | --- |
+| `Edit(/docs/)` | blocked | blocked | allowed |
+| `Edit(/docs/**)` | blocked | blocked | allowed |
+| `Edit(docs/)` | blocked | blocked | blocked |
+| `Edit(**/docs/)` | blocked | blocked | blocked |
+
+`Edit(docs)`, `Edit(docs/**)` and `Edit(**/docs/**)` also matched a file named `src/docs`, which is broader than gitignore but never weaker. Every `Edit` path rule applied to the Write tool. `Edit(**)` covers files inside the project only, not `/var/tmp`.
+
+Not yet tested: interactive mode, macOS (Seatbelt rather than bubblewrap), and Windows.

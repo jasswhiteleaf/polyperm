@@ -14,11 +14,11 @@ Not fully enforced:
                              end can't be written as a Codex rule. The sandbox still
                              limits what the command can touch.
   deny  shell   bash
-        Codex  not possible  Codex rules match prefixes, so a rule for bare "bash" would
-                             also catch "bash -lc ...", which Codex uses to run every
-                             command it can't split. Polyperm leaves it out rather than
-                             break Codex. The sandbox still limits what a piped script
-                             can reach.
+        Codex  not possible  Codex rules match prefixes, so this rule would also catch
+                             "bash -lc ...", which Codex uses to run every command it
+                             can't split. Polyperm leaves it out rather than break
+                             Codex. The sandbox still limits what a piped script can
+                             reach.
   deny  shell   npm run deploy *
         Codex  best-effort   Codex compares the command's words from the start, so a
                              reordered or split form (such as "env npm run deploy"), or

@@ -76,6 +76,8 @@ Not fully enforced:
                                    has it.
 
 Notes:
+  - Claude Code reads .claude/settings.json from the folder it starts in. Start it from
+    the repository root: started in a subfolder, none of these rules apply.
   - Claude Code applies a project's allow rules only after you accept its trust dialog
     for this folder. Deny and ask rules apply right away.
   - Codex reads .codex/ only after you trust this project. Until then none of these

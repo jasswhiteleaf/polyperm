@@ -19,9 +19,9 @@ shell:
       why: Use git clean, or delete files one by one
     - cmd: sudo *
       why: Agents shouldn't need root
-    - cmd: sh
+    - cmd: sh *
       why: Blocks piping a download into a shell
-    - cmd: bash
+    - cmd: bash *
       why: Blocks piping a download into a shell
 
 files:

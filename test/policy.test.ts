@@ -154,6 +154,9 @@ describe("Claude Code rule mapping", () => {
     expect(claudePath("~/.ssh/**")).toBe("~/.ssh/**");
     expect(claudePath("//etc/passwd")).toBe("//etc/passwd");
     expect(claudePath("C:\\Users\\dev\\.aws")).toBe("//c/Users/dev/.aws");
+    // Tested: Edit(*) in deny switches off Edit but not Write, Edit(**) blocks both.
+    expect(claudePath("*")).toBe("**");
+    expect(claudePath("/docs/")).toBe("/docs/");
   });
 
   it("converts MCP server names the way Claude Code does", () => {
@@ -253,6 +256,15 @@ describe("codex target pieces", () => {
     expect(codexPath("**/*.pem")).toEqual({ scope: "workspace", key: "**/*.pem", glob: true });
     expect(codexPath("~/.ssh/**")).toEqual({ scope: "absolute", key: "~/.ssh", glob: false });
     expect(codexPath("//etc/shadow")).toEqual({ scope: "absolute", key: "/etc/shadow", glob: false });
+  });
+
+  it("never writes a rule that would catch Codex's own bash -lc wrapper", () => {
+    const root = repo({ "polyperm.yaml": "version: 1\ntargets: [codex]\nshell:\n  deny: [bash *, sh, zsh -lc *, bash ./deploy.sh *]\n" });
+    const rules = compile({ root }).files.find((f) => f.path.endsWith(".rules"))!.text;
+    expect(rules).not.toMatch(/"bash", "\/bin\/bash"[^\]]*\]\]/);
+    expect(rules).not.toMatch(/"sh"/);
+    expect(rules).not.toMatch(/"zsh"/);
+    expect(rules).toMatch(/"\.\/deploy\.sh"/);
   });
 
   it("refuses to write over hand-written Codex settings that would undo the profile", async () => {

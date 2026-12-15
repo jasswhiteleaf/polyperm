@@ -5,55 +5,61 @@ Codex          2 enforced · 12 best-effort · 3 not possible
 
 Not fully enforced:
   deny  shell   rm -rf *   (Use git clean, or delete files one by one)
-        Claude Code  best-effort   Claude Code matches the command text only, so
-                                   "/usr/bin/rm -rf" or "sh -c 'rm -rf'" wouldn't match
-                                   this rule. Turn on the sandbox for an OS-level limit.
+        Claude Code  best-effort   Claude Code checks each command in a chain or pipe,
+                                   but only as written, so eval "rm -rf", or a script
+                                   file that runs it, wouldn't match this rule. Turn on
+                                   the sandbox for an OS-level limit.
         Codex        best-effort   Codex compares the command's words from the start, so
                                    a reordered or split form (such as "rm -r -f"), or a
                                    script Codex can't split (one with redirects, $(...)
                                    or loops), wouldn't match. The sandbox still limits
                                    what any command can touch.
   deny  shell   sudo *   (Agents shouldn't need root)
-        Claude Code  best-effort   Claude Code matches the command text only, so
-                                   "/usr/bin/sudo" or "sh -c 'sudo'" wouldn't match this
-                                   rule. Turn on the sandbox for an OS-level limit.
+        Claude Code  best-effort   Claude Code checks each command in a chain or pipe,
+                                   but only as written, so eval "sudo", or a script file
+                                   that runs it, wouldn't match this rule. Turn on the
+                                   sandbox for an OS-level limit.
         Codex        best-effort   Codex compares the command's words from the start, so
                                    a reordered or split form (such as "env sudo"), or a
                                    script Codex can't split (one with redirects, $(...)
                                    or loops), wouldn't match. The sandbox still limits
                                    what any command can touch.
-  deny  shell   sh   (Blocks piping a download into a shell (curl ... | sh))
-        Claude Code  best-effort   Claude Code matches the command text only, so
-                                   "/usr/bin/sh" or "sh -c 'sh'" wouldn't match this
-                                   rule. Turn on the sandbox for an OS-level limit.
-        Codex        not possible  Codex rules match prefixes, so a rule for bare "sh"
-                                   would also catch "sh -lc ...", which Codex uses to
-                                   run every command it can't split. Polyperm leaves it
-                                   out rather than break Codex. The sandbox still limits
-                                   what a piped script can reach.
-  deny  shell   bash   (Blocks piping a download into a shell (curl ... | bash))
-        Claude Code  best-effort   Claude Code matches the command text only, so
-                                   "/usr/bin/bash" or "sh -c 'bash'" wouldn't match this
-                                   rule. Turn on the sandbox for an OS-level limit.
-        Codex        not possible  Codex rules match prefixes, so a rule for bare "bash"
-                                   would also catch "bash -lc ...", which Codex uses to
-                                   run every command it can't split. Polyperm leaves it
-                                   out rather than break Codex. The sandbox still limits
-                                   what a piped script can reach.
-  deny  shell   zsh   (Blocks piping a download into a shell (curl ... | zsh))
-        Claude Code  best-effort   Claude Code matches the command text only, so
-                                   "/usr/bin/zsh" or "sh -c 'zsh'" wouldn't match this
-                                   rule. Turn on the sandbox for an OS-level limit.
-        Codex        not possible  Codex rules match prefixes, so a rule for bare "zsh"
-                                   would also catch "zsh -lc ...", which Codex uses to
-                                   run every command it can't split. Polyperm leaves it
-                                   out rather than break Codex. The sandbox still limits
-                                   what a piped script can reach.
+  deny  shell   sh *   (Blocks piping a download into a shell (curl ... | sh))
+        Claude Code  best-effort   Claude Code checks each command in a chain or pipe,
+                                   but only as written, so eval "sh", or a script file
+                                   that runs it, wouldn't match this rule. Turn on the
+                                   sandbox for an OS-level limit.
+        Codex        not possible  Codex rules match prefixes, so this rule would also
+                                   catch "sh -lc ...", which Codex uses to run every
+                                   command it can't split. Polyperm leaves it out rather
+                                   than break Codex. The sandbox still limits what a
+                                   piped script can reach.
+  deny  shell   bash *   (Blocks piping a download into a shell (curl ... | bash))
+        Claude Code  best-effort   Claude Code checks each command in a chain or pipe,
+                                   but only as written, so eval "bash", or a script file
+                                   that runs it, wouldn't match this rule. Turn on the
+                                   sandbox for an OS-level limit.
+        Codex        not possible  Codex rules match prefixes, so this rule would also
+                                   catch "bash -lc ...", which Codex uses to run every
+                                   command it can't split. Polyperm leaves it out rather
+                                   than break Codex. The sandbox still limits what a
+                                   piped script can reach.
+  deny  shell   zsh *   (Blocks piping a download into a shell (curl ... | zsh))
+        Claude Code  best-effort   Claude Code checks each command in a chain or pipe,
+                                   but only as written, so eval "zsh", or a script file
+                                   that runs it, wouldn't match this rule. Turn on the
+                                   sandbox for an OS-level limit.
+        Codex        not possible  Codex rules match prefixes, so this rule would also
+                                   catch "zsh -lc ...", which Codex uses to run every
+                                   command it can't split. Polyperm leaves it out rather
+                                   than break Codex. The sandbox still limits what a
+                                   piped script can reach.
   ask   shell   git push *   (Pushes leave your machine)
-        Claude Code  best-effort   Claude Code matches the command text only, so
-                                   "/usr/bin/git push" or "sh -c 'git push'" wouldn't
-                                   trigger this prompt. They still prompt unless an
-                                   allow rule or the permission mode approves them.
+        Claude Code  best-effort   Claude Code checks each command in a chain or pipe,
+                                   but only as written, so eval "git push", or a script
+                                   file that runs it, wouldn't trigger this prompt. They
+                                   still prompt unless an allow rule or the permission
+                                   mode approves them.
         Codex        best-effort   Codex compares the command's words from the start, so
                                    a reordered form or a script Codex can't split runs
                                    without this prompt, inside the sandbox.
@@ -141,10 +147,10 @@ Not fully enforced:
                                    proxy covers commands Codex runs; Codex's hosted web
                                    search and MCP tools don't go through it.
   deny  shell   npm publish *   (I never publish from this laptop)
-        Claude Code  best-effort   Claude Code matches the command text only, so
-                                   "/usr/bin/npm publish" or "sh -c 'npm publish'"
-                                   wouldn't match this rule. Turn on the sandbox for an
-                                   OS-level limit.
+        Claude Code  best-effort   Claude Code checks each command in a chain or pipe,
+                                   but only as written, so eval "npm publish", or a
+                                   script file that runs it, wouldn't match this rule.
+                                   Turn on the sandbox for an OS-level limit.
         Codex        best-effort   Codex compares the command's words from the start, so
                                    a reordered or split form (such as "env npm
                                    publish"), or a script Codex can't split (one with
@@ -160,6 +166,8 @@ Not fully enforced:
                                    more than the sandbox allows.
 
 Notes:
+  - Claude Code reads .claude/settings.json from the folder it starts in. Start it from
+    the repository root: started in a subfolder, none of these rules apply.
   - Claude Code applies a project's allow rules only after you accept its trust dialog
     for this folder. Deny and ask rules apply right away.
   - Codex reads .codex/ only after you trust this project. Until then none of these

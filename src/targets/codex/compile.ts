@@ -115,11 +115,12 @@ export function compileCodex(policy: Policy): CodexCompileResult {
       gaps.push(gap(r, "not-possible", [], `${prefix.reason} The sandbox still limits what the command can touch.`));
       continue;
     }
-    if (prefix.widened && prefix.tokens.length === 1 && WRAPPER_SHELLS.has(prefix.tokens[0]!)) {
+    if (catchesWrapper(prefix.tokens)) {
+      const sh = prefix.tokens[0]!;
       notExpressed.push(r);
       gaps.push(
         gap(r, "not-possible", [],
-          `Codex rules match prefixes, so a rule for bare "${prefix.tokens[0]}" would also catch "${prefix.tokens[0]} -lc ...", which Codex uses to run every command it can't split. Polyperm leaves it out rather than break Codex. The sandbox still limits what a piped script can reach.`),
+          `Codex rules match prefixes, so this rule would also catch "${sh} -lc ...", which Codex uses to run every command it can't split. Polyperm leaves it out rather than break Codex. The sandbox still limits what a piped script can reach.`),
       );
       continue;
     }
@@ -384,6 +385,16 @@ function coversHost(a: string, b: string): boolean {
   if (a === "*" || a === b) return true;
   if (a.startsWith("*.")) return b.endsWith(a.slice(1));
   return b.startsWith("*.") && a.endsWith(b.slice(1));
+}
+
+/**
+ * Would this prefix match Codex's own wrapper, `bash -lc "<script>"`? True for
+ * a bare shell and for a shell followed by login or -c flags only.
+ */
+function catchesWrapper(tokens: string[]): boolean {
+  const [first, ...rest] = tokens;
+  if (!first || !WRAPPER_SHELLS.has(first.split("/").pop()!)) return false;
+  return rest.every((t) => /^-[a-z]*$/.test(t) && /^-[lic]+$/.test(t));
 }
 
 /** The words of a shell pattern before its first `*`. */

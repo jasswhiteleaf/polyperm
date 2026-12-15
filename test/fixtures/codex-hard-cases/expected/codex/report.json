@@ -34,7 +34,7 @@
       },
       "level": "not-possible",
       "native": [],
-      "reason": "Codex rules match prefixes, so a rule for bare \"bash\" would also catch \"bash -lc ...\", which Codex uses to run every command it can't split. Polyperm leaves it out rather than break Codex. The sandbox still limits what a piped script can reach."
+      "reason": "Codex rules match prefixes, so this rule would also catch \"bash -lc ...\", which Codex uses to run every command it can't split. Polyperm leaves it out rather than break Codex. The sandbox still limits what a piped script can reach."
     },
     {
       "target": "codex",

@@ -35,39 +35,39 @@
       "rule": {
         "domain": "shell",
         "action": "deny",
-        "pattern": "sh",
+        "pattern": "sh *",
         "source": "polyperm:safe-default",
         "why": "Blocks piping a download into a shell (curl ... | sh)"
       },
       "level": "not-possible",
       "native": [],
-      "reason": "Codex rules match prefixes, so a rule for bare \"sh\" would also catch \"sh -lc ...\", which Codex uses to run every command it can't split. Polyperm leaves it out rather than break Codex. The sandbox still limits what a piped script can reach."
+      "reason": "Codex rules match prefixes, so this rule would also catch \"sh -lc ...\", which Codex uses to run every command it can't split. Polyperm leaves it out rather than break Codex. The sandbox still limits what a piped script can reach."
     },
     {
       "target": "codex",
       "rule": {
         "domain": "shell",
         "action": "deny",
-        "pattern": "bash",
+        "pattern": "bash *",
         "source": "polyperm:safe-default",
         "why": "Blocks piping a download into a shell (curl ... | bash)"
       },
       "level": "not-possible",
       "native": [],
-      "reason": "Codex rules match prefixes, so a rule for bare \"bash\" would also catch \"bash -lc ...\", which Codex uses to run every command it can't split. Polyperm leaves it out rather than break Codex. The sandbox still limits what a piped script can reach."
+      "reason": "Codex rules match prefixes, so this rule would also catch \"bash -lc ...\", which Codex uses to run every command it can't split. Polyperm leaves it out rather than break Codex. The sandbox still limits what a piped script can reach."
     },
     {
       "target": "codex",
       "rule": {
         "domain": "shell",
         "action": "deny",
-        "pattern": "zsh",
+        "pattern": "zsh *",
         "source": "polyperm:safe-default",
         "why": "Blocks piping a download into a shell (curl ... | zsh)"
       },
       "level": "not-possible",
       "native": [],
-      "reason": "Codex rules match prefixes, so a rule for bare \"zsh\" would also catch \"zsh -lc ...\", which Codex uses to run every command it can't split. Polyperm leaves it out rather than break Codex. The sandbox still limits what a piped script can reach."
+      "reason": "Codex rules match prefixes, so this rule would also catch \"zsh -lc ...\", which Codex uses to run every command it can't split. Polyperm leaves it out rather than break Codex. The sandbox still limits what a piped script can reach."
     },
     {
       "target": "codex",
