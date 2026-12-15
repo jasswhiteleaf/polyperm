@@ -72,7 +72,7 @@ export function validatePolicy(policy: Policy): Diagnostic[] {
           severity: "warning",
           message:
             `${r.domain} allow "${r.pattern}" never takes effect: deny "${shadow.pattern}" (${shadow.source}) covers it, and deny always wins` +
-            (shadow.source.startsWith("polyperm:")
+            (shadow.preset
               ? `. To unblock it, add "${shadow.pattern}" under remove.${removeSection(shadow)} in polyperm.yaml`
               : ""),
         });

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { compile, writeFiles } from "./compile.js";
-import { AGENT_NAMES, explainJson, explainText, summaryLines } from "./explain/index.js";
+import { AGENT_NAMES, explainJson, explainText, removedLines, summaryLines } from "./explain/index.js";
 import { PolicyError } from "./policy/load.js";
 import { policyJsonSchema } from "./schema/json-schema.js";
 
@@ -130,6 +130,11 @@ function main(argv: string[]): number {
       .filter((g) => g.level !== "enforced" && g.rule?.action !== "allow")
       .map((g) => (g.rule ? `${g.rule.domain} ${g.rule.server ?? ""} ${g.rule.action} ${g.rule.pattern}` : g.setting)),
   ).size;
+  const removed = removedLines(result);
+  if (removed.length) {
+    console.log(`\n${removed.length} preset rule${removed.length === 1 ? " was" : "s were"} left out, for every agent:`);
+    for (const r of removed) console.log(`  - ${r}`);
+  }
   if (weak) console.log(`\n${weak} rule${weak === 1 ? " isn't" : "s aren't"} fully enforced in every agent. Run \`polyperm explain\` to see why.`);
   return 0;
 }

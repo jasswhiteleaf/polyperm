@@ -28,7 +28,17 @@ export interface ExplainJson {
   agents: { target: string; name: string; counts: Partial<Record<Level, number>> }[];
   gaps: Gap[];
   notes: string[];
+  /** Preset rules that a `remove` block left out. They apply to no agent. */
+  removed: { domain: string; action: string; pattern: string; server?: string; source: string; by: string }[];
   skippedTargets: string[];
+}
+
+/** One line per preset rule that `remove` left out, for compile and explain. */
+export function removedLines(result: CompileResult): string[] {
+  return result.policy.removed.map(
+    ({ rule: r, by }) =>
+      `${r.action} ${r.domain}${r.server ? ` ${r.server}` : ""} "${r.pattern}" from ${r.source}, removed by ${by}`,
+  );
 }
 
 function pick(result: CompileResult, agent?: string) {
@@ -48,6 +58,14 @@ export function explainJson(result: CompileResult, opts: ExplainOptions = {}): E
     agents: targets.map((t) => ({ target: t.target, name: AGENT_NAMES[t.target] ?? t.target, counts: counts(t.gaps) })),
     gaps: targets.flatMap((t) => t.gaps),
     notes: targets.flatMap((t) => t.notes),
+    removed: result.policy.removed.map(({ rule: r, by }) => ({
+      domain: r.domain,
+      action: r.action,
+      pattern: r.pattern,
+      ...(r.server ? { server: r.server } : {}),
+      source: r.source,
+      by,
+    })),
     skippedTargets: result.skippedTargets,
   };
 }
@@ -118,6 +136,16 @@ export function explainText(result: CompileResult, opts: ExplainOptions = {}): s
     }
   } else {
     out.push("", "Every rule is enforced as written.");
+  }
+
+  const removed = removedLines(result);
+  if (removed.length) {
+    out.push("", "Preset rules left out (they apply to no agent):");
+    for (const r of removed) {
+      const body = wrap(r, width, 4);
+      out.push(`  - ${body[0]}`);
+      for (const l of body.slice(1)) out.push(`    ${l}`);
+    }
   }
 
   const notes = targets.flatMap((t) => t.notes);

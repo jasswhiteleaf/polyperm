@@ -96,6 +96,7 @@ function collect(
   key: string,
   source: string,
   local: boolean,
+  preset: boolean,
   server?: string,
 ): void {
   if (!lists) return;
@@ -109,26 +110,43 @@ function collect(
         ...(server !== undefined ? { server } : {}),
         ...(why ? { why } : {}),
         source,
+        ...(preset ? { preset } : {}),
         ...(local ? { local } : {}),
       });
     }
   }
 }
 
-function rulesFrom(file: PolicyFile | LocalPolicyFile, source: string, local: boolean): Rule[] {
+function rulesFrom(file: PolicyFile | LocalPolicyFile, source: string, local: boolean, preset = false): Rule[] {
   const rules: Rule[] = [];
-  collect(rules, file.shell, "shell", "cmd", source, local);
-  collect(rules, file.files?.read, "files.read", "path", source, local);
-  collect(rules, file.files?.write, "files.write", "path", source, local);
-  collect(rules, file.network, "network", "host", source, local);
+  collect(rules, file.shell, "shell", "cmd", source, local, preset);
+  collect(rules, file.files?.read, "files.read", "path", source, local, preset);
+  collect(rules, file.files?.write, "files.write", "path", source, local, preset);
+  collect(rules, file.network, "network", "host", source, local, preset);
   for (const [server, lists] of Object.entries(file.mcp ?? {})) {
-    collect(rules, lists, "mcp", "tool", source, local, server);
+    collect(rules, lists, "mcp", "tool", source, local, preset, server);
   }
   return rules;
 }
 
+/**
+ * A server called `__proto__` would vanish while the file is read, taking its
+ * deny rules with it, so it is refused by name.
+ */
+function rejectUnsafeServerNames(raw: unknown, label: string): void {
+  const bad = (v: unknown) => typeof v === "object" && v !== null && Object.hasOwn(v, "__proto__");
+  const file = raw as { mcp?: unknown; remove?: { mcp?: unknown } } | null;
+  if (bad(file?.mcp) || bad(file?.remove?.mcp)) {
+    throw new PolicyError([
+      { severity: "error", source: label, message: 'mcp: "__proto__" can\'t be used as a server name' },
+    ]);
+  }
+}
+
 interface Layer {
   source: string;
+  /** True for a shipped preset. A team file can't claim this through its name. */
+  preset: boolean;
   file: PolicyFile;
 }
 
@@ -141,6 +159,7 @@ function resolveLayers(
 ): void {
   let path: string;
   let label: string;
+  let preset = false;
   if (ref.startsWith(PRESET_PREFIX)) {
     const name = ref.slice(PRESET_PREFIX.length);
     if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {
@@ -148,6 +167,7 @@ function resolveLayers(
     }
     path = join(presetsDir(), `${name}.yaml`);
     label = ref;
+    preset = true;
     if (!existsSync(path)) {
       throw new PolicyError([{ severity: "error", message: `unknown preset "${ref}"` }]);
     }
@@ -164,12 +184,14 @@ function resolveLayers(
       { severity: "error", message: `extends cycle: ${[...stack, path].map((p) => relative(root, p) || p).join(" -> ")}` },
     ]);
   }
-  const parsed = PolicyFile.safeParse(readYaml(path, label));
+  const raw = readYaml(path, label);
+  rejectUnsafeServerNames(raw, label);
+  const parsed = PolicyFile.safeParse(raw);
   if (!parsed.success) throw new PolicyError(formatZodIssues(parsed.error, label));
   for (const child of parsed.data.extends ?? []) {
     resolveLayers(child, dirname(path), root, [...stack, path], out);
   }
-  out.push({ source: label, file: parsed.data });
+  out.push({ source: label, preset, file: parsed.data });
 }
 
 /** The rules a `remove` block names, as domain/server/pattern keys. */
@@ -204,7 +226,7 @@ function applyRemovals(rules: Rule[], layers: Layer[]): { rules: Rule[]; removed
   for (const layer of layers) {
     if (!layer.file.remove) continue;
     for (const { key, label } of removalKeys(layer.file.remove)) {
-      if (!rules.some((r) => r.source.startsWith(PRESET_PREFIX) && ruleKey(r) === key)) {
+      if (!rules.some((r) => r.preset && ruleKey(r) === key)) {
         errors.push({
           severity: "error",
           source: layer.source,
@@ -216,8 +238,11 @@ function applyRemovals(rules: Rule[], layers: Layer[]): { rules: Rule[]; removed
   }
   if (errors.length) throw new PolicyError(errors);
   const kept = rules.filter((r) => {
-    const by = r.source.startsWith(PRESET_PREFIX) ? wanted.get(ruleKey(r)) : undefined;
-    if (by) removed.push({ rule: r, by });
+    const by = r.preset ? wanted.get(ruleKey(r)) : undefined;
+    // A preset reached twice (say, through node-web and directly) is reported once.
+    if (by && !removed.some((x) => x.rule.action === r.action && x.rule.source === r.source && ruleKey(x.rule) === ruleKey(r))) {
+      removed.push({ rule: r, by });
+    }
     return !by;
   });
   return { rules: kept, removed };
@@ -257,7 +282,7 @@ export function loadPolicy(opts: LoadOptions = {}): LoadResult {
   let targets: Policy["targets"] = ["claude", "codex", "grok-build"];
   const agents: Policy["agents"] = {};
   for (const layer of layers) {
-    rules.push(...rulesFrom(layer.file, layer.source, false));
+    rules.push(...rulesFrom(layer.file, layer.source, false, layer.preset));
     if (layer.file.unmatched) unmatched = layer.file.unmatched;
     if (layer.file.targets) {
       targets = [...new Set(layer.file.targets.map((t) => (t === "cursor" ? "grok-build" : t)))];
@@ -276,7 +301,9 @@ export function loadPolicy(opts: LoadOptions = {}): LoadResult {
   const localPath = join(dirname(file), LOCAL_POLICY_FILE);
   if (opts.local !== false && existsSync(localPath)) {
     const label = relative(root, localPath) || localPath;
-    const parsed = LocalPolicyFile.safeParse(readYaml(localPath, label));
+    const rawLocal = readYaml(localPath, label);
+    rejectUnsafeServerNames(rawLocal, label);
+    const parsed = LocalPolicyFile.safeParse(rawLocal);
     if (!parsed.success) throw new PolicyError(formatZodIssues(parsed.error, label));
     sources.push(label);
     const team = rules;

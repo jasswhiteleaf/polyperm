@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compile, writeFiles } from "../src/compile.js";
+import { explainJson, explainText } from "../src/explain/index.js";
 import { hostMatches, pathMatches, shellMatches } from "../src/match/index.js";
 import { PolicyError, loadPolicy } from "../src/policy/load.js";
 import { policyJsonSchema } from "../src/schema/json-schema.js";
@@ -151,6 +152,80 @@ describe("loading and merging", () => {
     const root = repo({ "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\nshell:\n  allow: [sh ./scripts/*]\n" });
     const warning = loadPolicy({ root }).diagnostics.find((d) => /never takes effect/.test(d.message));
     expect(warning?.message).toMatch(/add "sh \*" under remove\.shell in polyperm\.yaml/);
+  });
+
+  it("doesn't take a team file for a preset because of its name", () => {
+    // Colons aren't allowed in Windows file names, so the case can't arise there.
+    if (process.platform === "win32") return;
+    const root = repo({
+      "polyperm.yaml": "version: 1\nextends: ['./polyperm:team.yaml']\nremove:\n  shell: [rm -rf /]\n",
+      "polyperm:team.yaml": "version: 1\nshell:\n  deny: [rm -rf /]\n",
+    });
+    expect(errorsOf(() => loadPolicy({ root }))[0]).toMatch(/isn't a rule in any preset/);
+  });
+
+  it("reports a removed rule once when a preset is reached twice", () => {
+    const root = repo({
+      "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default, polyperm:node-web]\nremove:\n  shell: [sh *]\n",
+    });
+    const result = compile({ root });
+    expect(result.policy.removed).toHaveLength(1);
+    expect(result.policy.rules.some((r) => r.pattern === "sh *")).toBe(false);
+    expect(explainText(result)).toMatch(/Preset rules left out[^\n]*\n {2}- deny shell "sh \*" from polyperm:safe-default, removed by polyperm\.yaml/);
+    expect(explainJson(result).removed).toEqual([
+      { domain: "shell", action: "deny", pattern: "sh *", source: "polyperm:safe-default", by: "polyperm.yaml" },
+    ]);
+  });
+
+  it("removing one preset rule changes nothing else in any agent", () => {
+    const base = "version: 1\nextends: [polyperm:safe-default]\n";
+    const native = (yaml: string) => {
+      const result = compile({ root: repo({ "polyperm.yaml": yaml }) });
+      const claude = JSON.parse(result.files.find((f) => f.target === "claude")!.text).permissions;
+      const codex = result.files.filter((f) => f.target === "codex").map((f) => f.text).join("\n");
+      return { deny: claude.deny as string[], ask: claude.ask as string[], allow: claude.allow as string[], codex };
+    };
+    const before = native(base);
+    const cases: [string, string, string[]][] = [
+      ["shell: [sh *]", "Bash(sh *)", []],
+      ["shell: [sudo *]", "Bash(sudo *)", ["sudo"]],
+      ["shell: [rm -rf *]", "Bash(rm -rf *)", ['"-rf"']],
+      ["files:\n    read: [.env]", "(.env)", ['".env"']],
+    ];
+    for (const [remove, claudeText, codexGone] of cases) {
+      const after = native(`${base}remove:\n  ${remove}\n`);
+      expect(after.deny).toEqual(before.deny.filter((d) => !d.endsWith(claudeText)));
+      expect(after.deny.length).toBeLessThan(before.deny.length);
+      expect(after.ask).toEqual(before.ask);
+      expect(after.allow).toEqual(before.allow);
+      // Codex loses only the lines for that rule, and gains none.
+      const beforeLines = before.codex.split("\n");
+      const afterLines = after.codex.split("\n");
+      expect(afterLines.filter((l) => !beforeLines.includes(l))).toEqual([]);
+      for (const gone of codexGone) expect(after.codex).not.toContain(gone);
+      if (!codexGone.length) expect(after.codex).toBe(before.codex);
+    }
+  });
+
+  it("writes no Codex allow rule for a lifted shell block while a bare-shell deny stands", () => {
+    const root = repo({
+      "polyperm.yaml":
+        "version: 1\nextends: [polyperm:safe-default]\nremove:\n  shell: [sh *]\nshell:\n  deny: [sh]\n  allow: [sh ./scripts/run.sh *]\nagents:\n  codex:\n    allow_runs_outside_sandbox: true\n",
+    });
+    const result = compile({ root });
+    const rules = result.files.find((f) => f.path.endsWith(".rules"))!.text;
+    expect(rules).not.toMatch(/decision = "allow"/);
+    const gap = result.gaps.find((g) => g.target === "codex" && g.rule?.pattern === "sh" && g.rule.action === "deny");
+    expect(gap?.level).toBe("not-possible");
+  });
+
+  it("refuses __proto__ as an MCP server name, which would drop its rules unseen", () => {
+    const deny = repo({ "polyperm.yaml": "version: 1\nmcp:\n  __proto__:\n    deny: [danger]\n" });
+    expect(errorsOf(() => loadPolicy({ root: deny }))[0]).toMatch(/__proto__/);
+    const remove = repo({ "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\nremove:\n  mcp:\n    __proto__: [x]\n" });
+    expect(errorsOf(() => loadPolicy({ root: remove }))[0]).toMatch(/__proto__/);
+    const local = repo({ "polyperm.yaml": "version: 1\n", "polyperm.local.yaml": "mcp:\n  __proto__:\n    deny: [danger]\n" });
+    expect(errorsOf(() => loadPolicy({ root: local }))[0]).toMatch(/__proto__/);
   });
 
   it("refuses local agent escape hatches", () => {
