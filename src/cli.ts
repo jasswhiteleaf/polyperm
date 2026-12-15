@@ -17,7 +17,8 @@ Usage:
 Options for compile:
   -c, --config <file>   Policy file (default: polyperm.yaml in the current directory)
       --root <dir>      Repository root (default: the policy file's directory)
-      --strict          Fail if any deny can't be enforced at all in a target
+      --strict          Fail if a deny you wrote can't be enforced at all in a target
+                        (a preset's deny only warns)
       --force           Write even if it removes hand-written deny or ask rules
       --dry-run         Show what would change without writing
       --no-local        Ignore polyperm.local.yaml

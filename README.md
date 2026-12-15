@@ -77,7 +77,7 @@ shell:
 Before you lift a rule, know what it changes:
 
 - A removed rule is gone for every agent, not just one. Codex already can't enforce the `sh *`, `bash *` and `zsh *` blocks (see [Codex](docs/agents/codex.md)), so lifting them changes nothing there, but it does open them in Claude Code.
-- `remove` matches by pattern, not by action. If two presets you extend both have `git push *`, one as `ask` and one as `deny`, both go.
+- `remove` matches by pattern, not by action. If two presets you extend both have `git push *`, one as `ask` and one as `deny`, both go. To turn a preset's deny into an ask, remove the pattern and add your own rule: `remove: { shell: [sh *] }` with `shell: { ask: [sh *] }`.
 - The bare `sh` deny above lets `curl ... | sh -s -- -y` through again, and Codex can't enforce it at all.
 - An allow such as `sh ./scripts/*` also matches `sh ./scripts/../anything.sh`, because `*` matches any text. Name the scripts one by one if that matters.
 - Once the team file lifts a block, a `polyperm.local.yaml` can allow what the preset used to deny, unless your own files deny it.

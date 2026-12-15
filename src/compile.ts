@@ -106,6 +106,25 @@ export function compile(opts: CompileOptions = {}): CompileResult {
   if (opts.strict) {
     for (const g of gaps) {
       if (g.rule?.action === "deny" && g.level === "not-possible") {
+        const rule = g.rule;
+        // A preset rule is a default nobody on the team chose, so strict
+        // doesn't fail on it. It warns instead, so the gap stays visible.
+        const fromPreset = policy.rules.some(
+          (r) =>
+            r.preset &&
+            r.action === "deny" &&
+            r.domain === rule.domain &&
+            r.pattern === rule.pattern &&
+            (r.server ?? "") === (rule.server ?? ""),
+        );
+        if (fromPreset) {
+          diagnostics.push({
+            severity: "warning",
+            source: rule.source,
+            message: `--strict: deny "${rule.pattern}" (${rule.domain}) can't be enforced at all in ${g.target}. It comes from a preset, so strict doesn't fail on it; write the rule in your own file to make strict fail.`,
+          });
+          continue;
+        }
         blockers.push(`--strict: deny "${g.rule.pattern}" (${g.rule.domain}) can't be enforced at all in ${g.target}`);
       }
     }

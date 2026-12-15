@@ -257,6 +257,8 @@ function dedupe(rules: Rule[]): Rule[] {
     const prev = seen.get(k);
     if (prev) {
       if (!prev.why && r.why) prev.why = r.why;
+      // A rule the team repeats in its own file is the team's rule, not just a preset default.
+      if (prev.preset && !r.preset) delete prev.preset;
       continue;
     }
     const copy = { ...r };

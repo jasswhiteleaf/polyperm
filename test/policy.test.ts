@@ -228,6 +228,31 @@ describe("loading and merging", () => {
     expect(errorsOf(() => loadPolicy({ root: local }))[0]).toMatch(/__proto__/);
   });
 
+  it("strict warns about a preset deny an agent can't express, and fails on the team's own", () => {
+    const preset = compile({ root: repo({ "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\n" }), strict: true });
+    expect(preset.blockers).toEqual([]);
+    const warned = preset.diagnostics.filter((d) => d.severity === "warning" && /--strict/.test(d.message));
+    expect(warned.map((d) => /deny "([^"]+)"/.exec(d.message)![1])).toEqual(["sh *", "bash *", "zsh *"]);
+    expect(warned.every((d) => /codex/.test(d.message))).toBe(true);
+
+    const own = compile({ root: repo({ "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\nshell:\n  deny: [sh *, dash *]\n" }), strict: true });
+    expect(own.blockers).toEqual([
+      '--strict: deny "sh *" (shell) can\'t be enforced at all in codex',
+      '--strict: deny "dash *" (shell) can\'t be enforced at all in codex',
+    ]);
+
+    const quiet = compile({ root: repo({ "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\n" }) });
+    expect(quiet.diagnostics.filter((d) => /--strict/.test(d.message))).toEqual([]);
+  });
+
+  it("turns a preset deny into an ask by removing it and adding an ask", () => {
+    const root = repo({ "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\nremove:\n  shell: [sh *]\nshell:\n  ask: [sh *]\n" });
+    const claude = JSON.parse(compile({ root }).files.find((f) => f.target === "claude")!.text).permissions;
+    expect(claude.ask).toContain("Bash(sh *)");
+    expect(claude.deny).not.toContain("Bash(sh *)");
+    expect(claude.allow).not.toContain("Bash(sh *)");
+  });
+
   it("refuses local agent escape hatches", () => {
     const root = repo({ "polyperm.yaml": "version: 1\n", "polyperm.local.yaml": "agents:\n  claude:\n    defaultMode: bypassPermissions\n" });
     expect(errorsOf(() => loadPolicy({ root }))[0]).toMatch(/unknown key "agents"/);
