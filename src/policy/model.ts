@@ -44,6 +44,8 @@ export interface Policy {
   };
   /** Every file that went into the policy, in merge order. */
   sources: string[];
+  /** Preset rules left out because a policy file's `remove` names them. */
+  removed: { rule: Rule; by: string }[];
 }
 
 export interface Diagnostic {

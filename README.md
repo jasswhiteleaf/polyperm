@@ -58,6 +58,21 @@ Deny beats ask beats allow, in every agent. `polyperm.local.yaml` (git-ignored) 
 
 Presets: `polyperm:safe-default`, `polyperm:node-web`, `polyperm:ci-headless` (see [`presets/`](presets)).
 
+### Lifting a preset rule
+
+Because deny always wins, an `allow` can't get past a preset's deny. To lift one, name it under `remove`, written exactly as the preset writes it. For example, `safe-default` denies `sh *` so that `curl ... | sh` installers can't run, which also blocks your own shell scripts:
+
+```yaml
+extends: [polyperm:safe-default]
+remove:
+  shell: [sh *]          # lift the preset's block on every sh command
+shell:
+  deny: [sh]             # still block a download piped into a bare sh
+  allow: [sh ./scripts/*]
+```
+
+`remove` takes the same sections as the policy (`shell`, `files.read`, `files.write`, `network`, `mcp.<server>`). It only removes rules that come from a preset: a rule your own files write always stays, and a name that matches no preset rule is an error, so a typo can't pass silently. `polyperm.local.yaml` can't use it. `compile` lists every rule it left out. Keep in mind that the bare `sh` deny above lets `curl ... | sh -s -- -y` through again.
+
 ## Agents
 
 - [Claude Code](docs/agents/claude-code.md)

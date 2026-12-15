@@ -87,6 +87,25 @@ const Sections = {
     .describe("MCP tools, keyed by server name."),
 };
 
+const patterns = z.array(nonEmpty);
+
+/**
+ * Rules to leave out of the presets this file extends, written exactly as
+ * the preset writes them. Only preset rules can be removed: a rule in your
+ * own files is yours to edit, and a local file can't remove anything.
+ */
+export const Removals = z
+  .strictObject({
+    shell: patterns.optional(),
+    files: z.strictObject({ read: patterns.optional(), write: patterns.optional() }).optional(),
+    network: patterns.optional(),
+    mcp: z.record(nonEmpty, patterns).optional(),
+  })
+  .describe(
+    "Preset rules to leave out, written as the preset writes them, such as `shell: [sh *]`. Applies to presets only, and `compile` lists what was left out.",
+  );
+export type Removals = z.infer<typeof Removals>;
+
 export const Unmatched = z
   .enum(["ask", "allow", "deny"])
   .describe("What happens to anything no rule covers. Best-effort: each agent's own mode decides in the end.");
@@ -101,6 +120,7 @@ export const PolicyFile = z
       .describe("Presets such as `polyperm:safe-default`, or relative paths to other policy files. Merged in order, before this file."),
     targets: z.array(TargetName).min(1).optional().describe("Agents to write config for."),
     unmatched: Unmatched.optional(),
+    remove: Removals.optional(),
     ...Sections,
     agents: z
       .strictObject({

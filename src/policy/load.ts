@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 import type { z } from "zod";
-import { LocalPolicyFile, PolicyFile } from "../schema/policy.js";
+import { LocalPolicyFile, PolicyFile, type Removals } from "../schema/policy.js";
 import type { Action } from "../schema/policy.js";
 import {
   ACTION_STRENGTH,
@@ -172,6 +172,57 @@ function resolveLayers(
   out.push({ source: label, file: parsed.data });
 }
 
+/** The rules a `remove` block names, as domain/server/pattern keys. */
+function removalKeys(remove: Removals): { key: string; label: string }[] {
+  const out: { key: string; label: string }[] = [];
+  const add = (domain: Domain, list: string[] | undefined, server?: string) => {
+    for (const raw of list ?? []) {
+      const pattern = domain === "shell" ? normaliseShellPattern(raw) : raw.trim();
+      out.push({
+        key: ruleKey({ domain, pattern, ...(server !== undefined ? { server } : {}) }),
+        label: `${domain}${server !== undefined ? ` ${server}` : ""} "${pattern}"`,
+      });
+    }
+  };
+  add("shell", remove.shell);
+  add("files.read", remove.files?.read);
+  add("files.write", remove.files?.write);
+  add("network", remove.network);
+  for (const [server, list] of Object.entries(remove.mcp ?? {})) add("mcp", list, server);
+  return out;
+}
+
+/**
+ * Drop the preset rules that `remove` blocks name. Only rules whose source
+ * is a preset are touched, so a rule a team wrote itself, even one that
+ * repeats a preset rule word for word, always stays.
+ */
+function applyRemovals(rules: Rule[], layers: Layer[]): { rules: Rule[]; removed: Policy["removed"] } {
+  const removed: Policy["removed"] = [];
+  const wanted = new Map<string, string>();
+  const errors: Diagnostic[] = [];
+  for (const layer of layers) {
+    if (!layer.file.remove) continue;
+    for (const { key, label } of removalKeys(layer.file.remove)) {
+      if (!rules.some((r) => r.source.startsWith(PRESET_PREFIX) && ruleKey(r) === key)) {
+        errors.push({
+          severity: "error",
+          source: layer.source,
+          message: `remove: ${label} isn't a rule in any preset you extend. Write it exactly as the preset does; to change a rule in your own files, edit it there.`,
+        });
+      }
+      wanted.set(key, layer.source);
+    }
+  }
+  if (errors.length) throw new PolicyError(errors);
+  const kept = rules.filter((r) => {
+    const by = r.source.startsWith(PRESET_PREFIX) ? wanted.get(ruleKey(r)) : undefined;
+    if (by) removed.push({ rule: r, by });
+    return !by;
+  });
+  return { rules: kept, removed };
+}
+
 /** Merge rules: dedupe identical rules, keep the first `why`. */
 function dedupe(rules: Rule[]): Rule[] {
   const seen = new Map<string, Rule>();
@@ -217,7 +268,9 @@ export function loadPolicy(opts: LoadOptions = {}): LoadResult {
     const grok = { ...a?.cursor, ...a?.["grok-build"] };
     if (Object.keys(grok).length) agents["grok-build"] = { ...agents["grok-build"], ...grok };
   }
-  rules = dedupe(rules);
+  // Before dedupe, so a team rule that repeats a removed preset rule survives.
+  const removal = applyRemovals(rules, layers);
+  rules = dedupe(removal.rules);
   const sources = layers.map((l) => l.source);
 
   const localPath = join(dirname(file), LOCAL_POLICY_FILE);
@@ -259,7 +312,7 @@ export function loadPolicy(opts: LoadOptions = {}): LoadResult {
     }
   }
 
-  const policy: Policy = { targets, unmatched, rules, agents, sources };
+  const policy: Policy = { targets, unmatched, rules, agents, sources, removed: removal.removed };
   diagnostics.push(...validatePolicy(policy));
   const errors = diagnostics.filter((d) => d.severity === "error");
   if (errors.length) throw new PolicyError(diagnostics);

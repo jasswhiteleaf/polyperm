@@ -16,6 +16,7 @@ shell:
     # Agents match each part of a pipeline on its own, so "curl ... | sh"
     # is blocked by denying the shell itself. "sh *" also covers the bare
     # command, plus "| sh -s -- -y" and "sh -c ...", which a bare "sh" misses.
+    # To run your own shell scripts, see "Lifting a preset rule" in the README.
     - cmd: sh *
       why: Blocks piping a download into a shell (curl ... | sh)
     - cmd: bash *

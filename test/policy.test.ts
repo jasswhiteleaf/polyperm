@@ -104,6 +104,55 @@ describe("loading and merging", () => {
     expect(loadPolicy({ root, local: false }).policy.unmatched).toBe("ask");
   });
 
+  it("removes named preset rules and says so, so a preset block can be lifted", () => {
+    const root = repo({
+      "polyperm.yaml":
+        "version: 1\nextends: [polyperm:safe-default]\nremove:\n  shell: [sh *]\nshell:\n  deny: [sh]\n  allow: [sh ./scripts/*]\n",
+    });
+    const { policy, diagnostics } = loadPolicy({ root });
+    const sh = policy.rules.filter((r) => r.domain === "shell" && r.pattern.startsWith("sh"));
+    expect(sh.map((r) => `${r.action} ${r.pattern} ${r.source}`)).toEqual([
+      "deny sh polyperm.yaml",
+      "allow sh ./scripts/* polyperm.yaml",
+    ]);
+    expect(policy.rules.some((r) => r.pattern === "bash *")).toBe(true);
+    expect(policy.removed.map((x) => `${x.rule.pattern} ${x.by}`)).toEqual(["sh * polyperm.yaml"]);
+    expect(diagnostics.filter((d) => /sh \.\/scripts/.test(d.message))).toEqual([]);
+    const result = compile({ root });
+    expect(result.notes[0]).toBe('Left out deny shell "sh *" from polyperm:safe-default, because polyperm.yaml removes it.');
+    const claude = JSON.parse(result.files[0]!.text).permissions;
+    expect(claude.deny).toContain("Bash(sh)");
+    expect(claude.deny).not.toContain("Bash(sh *)");
+    expect(claude.allow).toContain("Bash(sh ./scripts/*)");
+  });
+
+  it("never removes a rule the team wrote itself, even one that repeats a preset rule", () => {
+    const root = repo({
+      "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\nremove:\n  shell: [sh *]\nshell:\n  deny: [sh *]\n",
+    });
+    const { policy } = loadPolicy({ root });
+    const sh = policy.rules.filter((r) => r.pattern === "sh *");
+    expect(sh.map((r) => `${r.action} ${r.source}`)).toEqual(["deny polyperm.yaml"]);
+  });
+
+  it("rejects a remove that names no preset rule, and a remove in a local file", () => {
+    const typo = repo({ "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\nremove:\n  shell: [sh]\n" });
+    expect(errorsOf(() => loadPolicy({ root: typo }))[0]).toMatch(/remove: shell "sh" isn't a rule in any preset/);
+    const own = repo({ "polyperm.yaml": "version: 1\nshell:\n  deny: [rm *]\nremove:\n  shell: [rm *]\n" });
+    expect(errorsOf(() => loadPolicy({ root: own }))[0]).toMatch(/isn't a rule in any preset/);
+    const local = repo({
+      "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\n",
+      "polyperm.local.yaml": "remove:\n  shell: [sh *]\n",
+    });
+    expect(errorsOf(() => loadPolicy({ root: local }))[0]).toMatch(/unknown key "remove"/);
+  });
+
+  it("points a blocked allow at remove when a preset blocks it", () => {
+    const root = repo({ "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\nshell:\n  allow: [sh ./scripts/*]\n" });
+    const warning = loadPolicy({ root }).diagnostics.find((d) => /never takes effect/.test(d.message));
+    expect(warning?.message).toMatch(/add "sh \*" under remove\.shell in polyperm\.yaml/);
+  });
+
   it("refuses local agent escape hatches", () => {
     const root = repo({ "polyperm.yaml": "version: 1\n", "polyperm.local.yaml": "agents:\n  claude:\n    defaultMode: bypassPermissions\n" });
     expect(errorsOf(() => loadPolicy({ root }))[0]).toMatch(/unknown key "agents"/);

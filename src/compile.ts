@@ -46,6 +46,11 @@ export function compile(opts: CompileOptions = {}): CompileResult {
   const notes: string[] = [];
   const blockers: string[] = [];
   const skippedTargets: string[] = [];
+  for (const { rule: r, by } of policy.removed) {
+    notes.push(
+      `Left out ${r.action} ${r.domain}${r.server ? ` ${r.server}` : ""} "${r.pattern}" from ${r.source}, because ${by} removes it.`,
+    );
+  }
 
   for (const target of policy.targets) {
     if (target !== "claude") {

@@ -19,6 +19,7 @@ shell:
       why: Use git clean, or delete files one by one
     - cmd: sudo *
       why: Agents shouldn't need root
+    # To run your own shell scripts, see "Lifting a preset rule" in the README.
     - cmd: sh *
       why: Blocks piping a download into a shell
     - cmd: bash *
