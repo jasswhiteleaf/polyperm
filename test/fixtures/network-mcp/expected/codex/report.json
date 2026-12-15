@@ -1,0 +1,176 @@
+{
+  "gaps": [
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "pastebin.com",
+        "source": "polyperm.yaml",
+        "why": "No uploads to paste sites"
+      },
+      "level": "best-effort",
+      "native": [
+        "network.domains.\"pastebin.com\" = \"deny\""
+      ],
+      "reason": "The network proxy blocks this host for sandboxed commands. The proxy covers commands Codex runs; Codex's hosted web search and MCP tools don't go through it. Codex can ask you to rerun a blocked command outside the sandbox, and the rule doesn't apply there. Set agents.codex.sandbox_escalation: false to make it a hard limit."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "features.network_proxy = true",
+        "network.enabled = true"
+      ],
+      "reason": "With the network proxy on, sandboxed commands reach only the allowed hosts. The proxy covers commands Codex runs; Codex's hosted web search and MCP tools don't go through it. Codex can ask you to rerun a blocked command outside the sandbox, and the rule doesn't apply there. Set agents.codex.sandbox_escalation: false to make it a hard limit."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "network",
+        "action": "ask",
+        "pattern": "api.openai.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [],
+      "reason": "Codex has no network prompt: the host stays off the allow list, so the sandbox blocks it and Codex asks before rerunning the command outside the sandbox. The proxy covers commands Codex runs; Codex's hosted web search and MCP tools don't go through it."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "registry.npmjs.org",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "network.domains.\"registry.npmjs.org\" = \"allow\""
+      ]
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "*.github.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "network.domains.\"*.github.com\" = \"allow\""
+      ]
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "delete_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Not written: Codex refuses to start if .codex/config.toml filters an MCP server that has no command or url there, and the server is usually defined in each user's own config. Set agents.codex.mcp_tool_filters: true once every user has it."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "merge_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Not written: Codex refuses to start if .codex/config.toml filters an MCP server that has no command or url there, and the server is usually defined in each user's own config. Set agents.codex.mcp_tool_filters: true once every user has it."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "mcp",
+        "action": "ask",
+        "pattern": "create_pull_request",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "prompt-only",
+      "native": [],
+      "reason": "Not written: Codex refuses to start if .codex/config.toml filters an MCP server that has no command or url there, and the server is usually defined in each user's own config. Set agents.codex.mcp_tool_filters: true once every user has it."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "get_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "best-effort",
+      "native": [],
+      "reason": "Codex's own approval setting for this server decides whether it asks first."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "list_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "best-effort",
+      "native": [],
+      "reason": "Codex's own approval setting for this server decides whether it asks first."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "search_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "best-effort",
+      "native": [],
+      "reason": "Codex's own approval setting for this server decides whether it asks first."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml",
+        "server": "my.server"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Not written: Codex refuses to start if .codex/config.toml filters an MCP server that has no command or url there, and the server is usually defined in each user's own config. Set agents.codex.mcp_tool_filters: true once every user has it."
+    },
+    {
+      "target": "codex",
+      "setting": "unmatched: ask",
+      "native": [],
+      "level": "best-effort",
+      "reason": "Codex runs commands no rule covers inside the sandbox without asking. It asks only when a command needs more than the sandbox allows."
+    }
+  ],
+  "notes": [
+    "Codex reads .codex/ only after you trust this project. Until then none of these rules apply, deny rules included.",
+    "If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with --sandbox, Codex uses that instead of the polyperm profile, and the file and network rules don't apply."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

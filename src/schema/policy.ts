@@ -71,6 +71,43 @@ export const ClaudeAgentOptions = z.strictObject({
   disableAutoMode: z.literal("disable").optional(),
 });
 
+/**
+ * Codex escape hatches. Checked against Codex 0.177.4 on Dec 14, 2026.
+ * See docs/agents/codex.md.
+ */
+export const CodexAgentOptions = z.strictObject({
+  sandbox: z
+    .enum(["read-only", "workspace-write"])
+    .optional()
+    .describe(
+      "Base for the polyperm permission profile: read-only extends `:read-only`, workspace-write (the default) extends `:workspace`. Full access isn't offered, because it would switch off every file and network rule.",
+    ),
+  allow_runs_outside_sandbox: z
+    .boolean()
+    .optional()
+    .describe(
+      "Write shell.allow rules as Codex `allow` rules. In Codex, `allow` runs the command outside the sandbox without asking, so file and network rules don't apply to it. Off by default.",
+    ),
+  sandbox_escalation: z
+    .boolean()
+    .optional()
+    .describe(
+      "Set to false to stop Codex from asking to rerun a blocked command outside the sandbox (approval_policy granular, sandbox_approval = false). This makes file and network denies hard limits. Default: Codex's own approval policy.",
+    ),
+  mcp_tool_filters: z
+    .boolean()
+    .optional()
+    .describe(
+      "Write enabled_tools / disabled_tools for MCP servers into .codex/config.toml. Turn on only when every MCP server in polyperm.yaml is defined in each user's Codex config: Codex refuses to start if a server has filters but no command or url.",
+    ),
+  glob_scan_max_depth: z
+    .int()
+    .min(1)
+    .optional()
+    .describe("Passed to the profile's filesystem.glob_scan_max_depth, which caps how deep Linux and Windows expand `**` deny globs."),
+});
+export type CodexAgentOptions = z.infer<typeof CodexAgentOptions>;
+
 const Sections = {
   shell: lists(ShellRule).optional().describe("Shell commands the agent runs."),
   files: z
@@ -125,7 +162,7 @@ export const PolicyFile = z
     agents: z
       .strictObject({
         claude: ClaudeAgentOptions.optional(),
-        codex: z.record(z.string(), z.unknown()).optional(),
+        codex: CodexAgentOptions.optional(),
         "grok-build": z.record(z.string(), z.unknown()).optional(),
         cursor: z.record(z.string(), z.unknown()).optional(),
       })

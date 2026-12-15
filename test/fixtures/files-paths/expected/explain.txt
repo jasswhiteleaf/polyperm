@@ -1,0 +1,153 @@
+polyperm explain — 2 agents, 15 rules
+
+Claude Code    4 enforced · 12 best-effort
+Codex          4 enforced · 10 best-effort · 2 not possible
+
+Not fully enforced:
+  deny  read    .env
+        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
+                                   that name the file (cat, sed, tee). A script, or a
+                                   search such as "grep -r", can still reach it unless
+                                   the sandbox is on.
+        Codex        best-effort   The sandbox stops every command Codex runs from
+                                   reading this path (and from writing it). Codex
+                                   expands a deny glob when each command starts, so a
+                                   matching file that the command creates itself isn't
+                                   covered. Codex can ask you to rerun a blocked command
+                                   outside the sandbox, and the rule doesn't apply
+                                   there. Set agents.codex.sandbox_escalation: false to
+                                   make it a hard limit.
+  deny  read    .env.*
+        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
+                                   that name the file (cat, sed, tee). A script, or a
+                                   search such as "grep -r", can still reach it unless
+                                   the sandbox is on.
+        Codex        best-effort   The sandbox stops every command Codex runs from
+                                   reading this path (and from writing it). Codex
+                                   expands a deny glob when each command starts, so a
+                                   matching file that the command creates itself isn't
+                                   covered. Codex can ask you to rerun a blocked command
+                                   outside the sandbox, and the rule doesn't apply
+                                   there. Set agents.codex.sandbox_escalation: false to
+                                   make it a hard limit.
+  deny  read    secrets/**   (Team secrets)
+        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
+                                   that name the file (cat, sed, tee). A script, or a
+                                   search such as "grep -r", can still reach it unless
+                                   the sandbox is on.
+        Codex        best-effort   The sandbox stops every command Codex runs from
+                                   reading this path (and from writing it). Codex can
+                                   ask you to rerun a blocked command outside the
+                                   sandbox, and the rule doesn't apply there. Set
+                                   agents.codex.sandbox_escalation: false to make it a
+                                   hard limit.
+  deny  read    **/*.pem
+        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
+                                   that name the file (cat, sed, tee). A script, or a
+                                   search such as "grep -r", can still reach it unless
+                                   the sandbox is on.
+        Codex        best-effort   The sandbox stops every command Codex runs from
+                                   reading this path (and from writing it). Codex
+                                   expands a deny glob when each command starts, so a
+                                   matching file that the command creates itself isn't
+                                   covered. Codex can ask you to rerun a blocked command
+                                   outside the sandbox, and the rule doesn't apply
+                                   there. Set agents.codex.sandbox_escalation: false to
+                                   make it a hard limit.
+  deny  read    ~/.ssh/**
+        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
+                                   that name the file (cat, sed, tee). A script, or a
+                                   search such as "grep -r", can still reach it unless
+                                   the sandbox is on.
+        Codex        best-effort   The sandbox stops every command Codex runs from
+                                   reading this path (and from writing it). Codex can
+                                   ask you to rerun a blocked command outside the
+                                   sandbox, and the rule doesn't apply there. Set
+                                   agents.codex.sandbox_escalation: false to make it a
+                                   hard limit.
+  deny  read    //etc/shadow
+        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
+                                   that name the file (cat, sed, tee). A script, or a
+                                   search such as "grep -r", can still reach it unless
+                                   the sandbox is on.
+        Codex        best-effort   The sandbox stops every command Codex runs from
+                                   reading this path (and from writing it). Codex can
+                                   ask you to rerun a blocked command outside the
+                                   sandbox, and the rule doesn't apply there. Set
+                                   agents.codex.sandbox_escalation: false to make it a
+                                   hard limit.
+  deny  read    C:\Users\dev\.aws\credentials
+        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
+                                   that name the file (cat, sed, tee). A script, or a
+                                   search such as "grep -r", can still reach it unless
+                                   the sandbox is on.
+        Codex        not possible  Codex on Linux and macOS rejects the whole permission
+                                   profile if it contains a Windows drive path, so
+                                   Polyperm leaves it out. Use a ~/ path if it lives in
+                                   the home folder.
+  ask   read    config/production.json
+        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
+                                   that name the file (cat, sed, tee). A script, or a
+                                   search such as "grep -r", can still reach it unless
+                                   the sandbox is on.
+        Codex        best-effort   The sandbox stops every command Codex runs from
+                                   reading this path (and from writing it). Codex has no
+                                   file prompt: it blocks the command, then asks you
+                                   before running it outside the sandbox. Codex can ask
+                                   you to rerun a blocked command outside the sandbox,
+                                   and the rule doesn't apply there. Set
+                                   agents.codex.sandbox_escalation: false to make it a
+                                   hard limit.
+  deny  write   .github/workflows/**   (CI changes go through review)
+        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
+                                   that name the file (cat, sed, tee). A script, or a
+                                   search such as "grep -r", can still reach it unless
+                                   the sandbox is on.
+        Codex        best-effort   The sandbox makes this path read-only for every
+                                   command Codex runs. Codex can ask you to rerun a
+                                   blocked command outside the sandbox, and the rule
+                                   doesn't apply there. Set
+                                   agents.codex.sandbox_escalation: false to make it a
+                                   hard limit.
+  deny  write   **/migrations/*.sql
+        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
+                                   that name the file (cat, sed, tee). A script, or a
+                                   search such as "grep -r", can still reach it unless
+                                   the sandbox is on.
+        Codex        not possible  Codex can block a glob completely (deny), but can't
+                                   make a glob read-only, so writes to it aren't
+                                   limited. Use a directory or exact path, or add it to
+                                   files.read.deny.
+  ask   write   package.json
+        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
+                                   that name the file (cat, sed, tee). A script, or a
+                                   search such as "grep -r", can still reach it unless
+                                   the sandbox is on.
+        Codex        best-effort   Written for "package.json" at the repository root
+                                   only: Codex can make a path read-only, but not by
+                                   glob, so copies deeper in the tree stay writable.
+                                   Codex has no file prompt: it blocks the command, then
+                                   asks you before running it outside the sandbox. Codex
+                                   can ask you to rerun a blocked command outside the
+                                   sandbox, and the rule doesn't apply there. Set
+                                   agents.codex.sandbox_escalation: false to make it a
+                                   hard limit.
+  unmatched: ask
+        Claude Code  best-effort   Claude Code asks by default, but runs file reads in
+                                   the working directory and its built-in read-only
+                                   commands (ls, cat, grep, read-only git) without
+                                   asking.
+        Codex        best-effort   Codex runs commands no rule covers inside the sandbox
+                                   without asking. It asks only when a command needs
+                                   more than the sandbox allows.
+
+Notes:
+  - Claude Code reads .claude/settings.json from the folder it starts in. Start it from
+    the repository root: started in a subfolder, none of these rules apply.
+  - Claude Code applies a project's allow rules only after you accept its trust dialog
+    for this folder. Deny and ask rules apply right away.
+  - Codex reads .codex/ only after you trust this project. Until then none of these
+    rules apply, deny rules included.
+  - If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with
+    --sandbox, Codex uses that instead of the polyperm profile, and the file and network
+    rules don't apply.

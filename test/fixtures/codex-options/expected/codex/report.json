@@ -1,0 +1,222 @@
+{
+  "gaps": [
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "git * --force",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Codex rules match whole words from the start of a command and have no wildcards, so a `*` anywhere but at the very end can't be written as a Codex rule. The sandbox still limits what the command can touch."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "npm publish *",
+        "source": "polyperm.yaml",
+        "why": "Releases go through CI"
+      },
+      "level": "best-effort",
+      "native": [
+        "prefix_rule(pattern=[[\"npm\", \"/bin/npm\", \"/usr/bin/npm\", \"/usr/local/bin/npm\", \"/opt/homebrew/bin/npm\"], \"publish\"], decision=\"forbidden\")"
+      ],
+      "reason": "Codex compares the command's words from the start, so a reordered or split form (such as \"env npm publish\"), or a script Codex can't split (one with redirects, $(...) or loops), wouldn't match. The sandbox still limits what any command can touch."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm test *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "prefix_rule(pattern=[\"npm\", \"test\"], decision=\"allow\")"
+      ],
+      "reason": "Runs outside the sandbox without asking, so file and network rules don't apply to it."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git status",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Left out: as a Codex rule it could also run commands matching deny \"git * --force\" outside the sandbox without asking, and Codex can't express that rule. It runs inside the sandbox instead."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git push *",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Left out: as a Codex rule it could also run commands matching deny \"git * --force\" outside the sandbox without asking, and Codex can't express that rule. It runs inside the sandbox instead."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "**/*.pem",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "filesystem.\":workspace_roots\".\"**/*.pem\" = \"deny\"",
+        "filesystem.\":workspace_roots\".\"**/*.pem/**\" = \"deny\""
+      ],
+      "reason": "The sandbox stops every command Codex runs from reading this path (and from writing it). Codex expands a deny glob when each command starts, so a matching file that the command creates itself isn't covered. Commands matched by a shell allow rule run outside the sandbox, where the rule doesn't apply."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "filesystem.\":workspace_roots\".\"**/.env\" = \"deny\"",
+        "filesystem.\":workspace_roots\".\"**/.env/**\" = \"deny\""
+      ],
+      "reason": "The sandbox stops every command Codex runs from reading this path (and from writing it). Codex expands a deny glob when each command starts, so a matching file that the command creates itself isn't covered. Commands matched by a shell allow rule run outside the sandbox, where the rule doesn't apply."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": "src/vendor/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "filesystem.\":workspace_roots\".\"src/vendor\" = \"read\""
+      ],
+      "reason": "The sandbox makes this path read-only for every command Codex runs. Commands matched by a shell allow rule run outside the sandbox, where the rule doesn't apply."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "src/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "filesystem.\":workspace_roots\".\"src\" = \"write\""
+      ]
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "dist/",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "filesystem.\":workspace_roots\".\"dist\" = \"write\""
+      ],
+      "reason": "Written for \"dist\" at the repository root only; Codex can't allow writes by glob."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "generated/*.ts",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Codex only accepts globs for deny rules, so this stays read-only. Use a directory or exact path."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "registry.npmjs.org",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "network.domains.\"registry.npmjs.org\" = \"allow\""
+      ]
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "delete_repo",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "mcp_servers.github.disabled_tools"
+      ]
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "merge_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Codex's enabled_tools and disabled_tools take exact tool names, not wildcards. List the tools one by one."
+    },
+    {
+      "target": "codex",
+      "rule": {
+        "domain": "mcp",
+        "action": "ask",
+        "pattern": "create_pull_request",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "best-effort",
+      "native": [
+        "mcp_servers.github.tools.create_pull_request.approval_mode = \"prompt\""
+      ],
+      "reason": "Uses the tool's approval_mode, which the Codex docs list but don't fully define (verify)."
+    },
+    {
+      "target": "codex",
+      "setting": "unmatched: deny",
+      "native": [
+        "network allow list"
+      ],
+      "level": "best-effort",
+      "reason": "Hosts that aren't allowed are refused, but Codex has no rule for \"refuse every other command\": commands no rule covers run inside the sandbox without asking."
+    }
+  ],
+  "notes": [
+    "Codex reads .codex/ only after you trust this project. Until then none of these rules apply, deny rules included.",
+    "If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with --sandbox, Codex uses that instead of the polyperm profile, and the file and network rules don't apply."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

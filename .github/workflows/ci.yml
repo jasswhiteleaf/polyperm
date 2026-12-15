@@ -40,3 +40,6 @@ jobs:
           cp test/fixtures/spec-example/polyperm.yaml "$dir/"
           node dist/cli.js compile --root "$dir"
           diff "$dir/.claude/settings.json" test/fixtures/spec-example/expected/claude/.claude/settings.json
+          diff "$dir/.codex/rules/polyperm.rules" test/fixtures/spec-example/expected/codex/.codex/rules/polyperm.rules
+          diff "$dir/.codex/config.toml" test/fixtures/spec-example/expected/codex/.codex/config.toml
+          node dist/cli.js explain --root "$dir" > /dev/null

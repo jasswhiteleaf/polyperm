@@ -649,10 +649,35 @@
         },
         "codex": {
           "type": "object",
-          "propertyNames": {
-            "type": "string"
+          "properties": {
+            "sandbox": {
+              "description": "Base for the polyperm permission profile: read-only extends `:read-only`, workspace-write (the default) extends `:workspace`. Full access isn't offered, because it would switch off every file and network rule.",
+              "type": "string",
+              "enum": [
+                "read-only",
+                "workspace-write"
+              ]
+            },
+            "allow_runs_outside_sandbox": {
+              "description": "Write shell.allow rules as Codex `allow` rules. In Codex, `allow` runs the command outside the sandbox without asking, so file and network rules don't apply to it. Off by default.",
+              "type": "boolean"
+            },
+            "sandbox_escalation": {
+              "description": "Set to false to stop Codex from asking to rerun a blocked command outside the sandbox (approval_policy granular, sandbox_approval = false). This makes file and network denies hard limits. Default: Codex's own approval policy.",
+              "type": "boolean"
+            },
+            "mcp_tool_filters": {
+              "description": "Write enabled_tools / disabled_tools for MCP servers into .codex/config.toml. Turn on only when every MCP server in polyperm.yaml is defined in each user's Codex config: Codex refuses to start if a server has filters but no command or url.",
+              "type": "boolean"
+            },
+            "glob_scan_max_depth": {
+              "description": "Passed to the profile's filesystem.glob_scan_max_depth, which caps how deep Linux and Windows expand `**` deny globs.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
           },
-          "additionalProperties": {}
+          "additionalProperties": false
         },
         "grok-build": {
           "type": "object",

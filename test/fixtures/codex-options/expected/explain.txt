@@ -1,0 +1,64 @@
+polyperm explain — 1 agent, 15 rules
+
+Codex    4 enforced · 7 best-effort · 5 not possible
+
+Not fully enforced:
+  deny  shell   git * --force
+        Codex  not possible  Codex rules match whole words from the start of a command
+                             and have no wildcards, so a `*` anywhere but at the very
+                             end can't be written as a Codex rule. The sandbox still
+                             limits what the command can touch.
+  deny  shell   npm publish *   (Releases go through CI)
+        Codex  best-effort   Codex compares the command's words from the start, so a
+                             reordered or split form (such as "env npm publish"), or a
+                             script Codex can't split (one with redirects, $(...) or
+                             loops), wouldn't match. The sandbox still limits what any
+                             command can touch.
+  allow shell   git status
+        Codex  not possible  Left out: as a Codex rule it could also run commands
+                             matching deny "git * --force" outside the sandbox without
+                             asking, and Codex can't express that rule. It runs inside
+                             the sandbox instead.
+  allow shell   git push *
+        Codex  not possible  Left out: as a Codex rule it could also run commands
+                             matching deny "git * --force" outside the sandbox without
+                             asking, and Codex can't express that rule. It runs inside
+                             the sandbox instead.
+  deny  read    **/*.pem
+        Codex  best-effort   The sandbox stops every command Codex runs from reading
+                             this path (and from writing it). Codex expands a deny glob
+                             when each command starts, so a matching file that the
+                             command creates itself isn't covered. Commands matched by a
+                             shell allow rule run outside the sandbox, where the rule
+                             doesn't apply.
+  deny  read    .env
+        Codex  best-effort   The sandbox stops every command Codex runs from reading
+                             this path (and from writing it). Codex expands a deny glob
+                             when each command starts, so a matching file that the
+                             command creates itself isn't covered. Commands matched by a
+                             shell allow rule run outside the sandbox, where the rule
+                             doesn't apply.
+  deny  write   src/vendor/**
+        Codex  best-effort   The sandbox makes this path read-only for every command
+                             Codex runs. Commands matched by a shell allow rule run
+                             outside the sandbox, where the rule doesn't apply.
+  allow write   generated/*.ts
+        Codex  not possible  Codex only accepts globs for deny rules, so this stays
+                             read-only. Use a directory or exact path.
+  deny  mcp     github: merge_*
+        Codex  not possible  Codex's enabled_tools and disabled_tools take exact tool
+                             names, not wildcards. List the tools one by one.
+  ask   mcp     github: create_pull_request
+        Codex  best-effort   Uses the tool's approval_mode, which the Codex docs list
+                             but don't fully define (verify).
+  unmatched: deny
+        Codex  best-effort   Hosts that aren't allowed are refused, but Codex has no
+                             rule for "refuse every other command": commands no rule
+                             covers run inside the sandbox without asking.
+
+Notes:
+  - Codex reads .codex/ only after you trust this project. Until then none of these
+    rules apply, deny rules included.
+  - If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with
+    --sandbox, Codex uses that instead of the polyperm profile, and the file and network
+    rules don't apply.

@@ -5,8 +5,12 @@ import { type LoadOptions, loadPolicy } from "./policy/load.js";
 import type { Diagnostic, Policy } from "./policy/model.js";
 import { CLAUDE_SETTINGS_PATH, compileClaude } from "./targets/claude/compile.js";
 import { mergeClaudeSettings } from "./targets/claude/write.js";
+import { CODEX_CONFIG_PATH, CODEX_RULES_PATH, compileCodex } from "./targets/codex/compile.js";
+import { checkRulesFile, mergeCodexConfig, renderRules } from "./targets/codex/write.js";
 
 export interface OutputFile {
+  /** The target that owns this file. */
+  target: string;
   /** Path relative to the repository root. */
   path: string;
   text: string;
@@ -31,6 +35,8 @@ export interface CompileResult {
   gaps: Gap[];
   notes: string[];
   diagnostics: Diagnostic[];
+  /** Gaps and notes per target, in the policy's target order. */
+  byTarget: { target: string; gaps: Gap[]; notes: string[] }[];
   /** Targets in the policy that this version can't write yet. */
   skippedTargets: string[];
   /** Problems that stop the write. Empty means the files are safe to write. */
@@ -46,6 +52,12 @@ export function compile(opts: CompileOptions = {}): CompileResult {
   const notes: string[] = [];
   const blockers: string[] = [];
   const skippedTargets: string[] = [];
+  const byTarget: CompileResult["byTarget"] = [];
+
+  const read = (rel: string) => {
+    const abs = join(root, rel);
+    return existsSync(abs) ? readFileSync(abs, "utf8") : undefined;
+  };
   for (const { rule: r, by } of policy.removed) {
     notes.push(
       `Left out ${r.action} ${r.domain}${r.server ? ` ${r.server}` : ""} "${r.pattern}" from ${r.source}, because ${by} removes it.`,
@@ -53,29 +65,42 @@ export function compile(opts: CompileOptions = {}): CompileResult {
   }
 
   for (const target of policy.targets) {
-    if (target !== "claude") {
+    if (target === "claude") {
+      const result = compileClaude(policy);
+      const existing = read(CLAUDE_SETTINGS_PATH);
+      const merged = mergeClaudeSettings(existing, result);
+      if (merged.droppedRestrictions.length && !opts.force) {
+        blockers.push(
+          `${CLAUDE_SETTINGS_PATH} has deny or ask rules that polyperm.yaml doesn't, and writing would remove them:\n` +
+            merged.droppedRestrictions.map((r) => `    ${r}`).join("\n") +
+            "\n  Add them to polyperm.yaml, or run again with --force to remove them.",
+        );
+      }
+      if (merged.droppedAllows.length) {
+        notes.push(
+          `Removing ${merged.droppedAllows.length} hand-written allow rule${merged.droppedAllows.length > 1 ? "s" : ""} from ${CLAUDE_SETTINGS_PATH} that polyperm.yaml doesn't have: ${merged.droppedAllows.join(", ")}`,
+        );
+      }
+      files.push({ target, path: CLAUDE_SETTINGS_PATH, text: merged.text, unchanged: existing === merged.text });
+      gaps.push(...result.gaps);
+      notes.push(...result.notes);
+      byTarget.push({ target, gaps: result.gaps, notes: result.notes });
+    } else if (target === "codex") {
+      const result = compileCodex(policy);
+      const existingRules = read(CODEX_RULES_PATH);
+      if (!opts.force) blockers.push(...checkRulesFile(existingRules, CODEX_RULES_PATH));
+      const rulesText = renderRules(result);
+      const existingConfig = read(CODEX_CONFIG_PATH);
+      const merged = mergeCodexConfig(existingConfig, result, CODEX_CONFIG_PATH);
+      blockers.push(...merged.blockers);
+      files.push({ target, path: CODEX_RULES_PATH, text: rulesText, unchanged: existingRules === rulesText });
+      files.push({ target, path: CODEX_CONFIG_PATH, text: merged.text, unchanged: existingConfig === merged.text });
+      gaps.push(...result.gaps);
+      notes.push(...result.notes);
+      byTarget.push({ target, gaps: result.gaps, notes: result.notes });
+    } else {
       skippedTargets.push(target);
-      continue;
     }
-    const result = compileClaude(policy);
-    const abs = join(root, CLAUDE_SETTINGS_PATH);
-    const existing = existsSync(abs) ? readFileSync(abs, "utf8") : undefined;
-    const merged = mergeClaudeSettings(existing, result);
-    if (merged.droppedRestrictions.length && !opts.force) {
-      blockers.push(
-        `${CLAUDE_SETTINGS_PATH} has deny or ask rules that polyperm.yaml doesn't, and writing would remove them:\n` +
-          merged.droppedRestrictions.map((r) => `    ${r}`).join("\n") +
-          "\n  Add them to polyperm.yaml, or run again with --force to remove them.",
-      );
-    }
-    if (merged.droppedAllows.length) {
-      notes.push(
-        `Removing ${merged.droppedAllows.length} hand-written allow rule${merged.droppedAllows.length > 1 ? "s" : ""} from ${CLAUDE_SETTINGS_PATH} that polyperm.yaml doesn't have: ${merged.droppedAllows.join(", ")}`,
-      );
-    }
-    files.push({ path: CLAUDE_SETTINGS_PATH, text: merged.text, unchanged: existing === merged.text });
-    gaps.push(...result.gaps);
-    notes.push(...result.notes);
   }
 
   if (opts.strict) {
@@ -85,7 +110,7 @@ export function compile(opts: CompileOptions = {}): CompileResult {
       }
     }
   }
-  return { policy, files, gaps, notes, diagnostics, skippedTargets, blockers };
+  return { policy, files, gaps, notes, diagnostics, byTarget, skippedTargets, blockers };
 }
 
 /** Write compiled files to disk. Refuses when the result has blockers. */

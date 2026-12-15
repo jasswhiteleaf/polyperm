@@ -1,0 +1,26 @@
+# Shapes Codex can't express directly: wildcards mid-pattern, bare shells,
+# quoted words, nested paths with conflicting rules, odd host wildcards.
+version: 1
+targets: [codex]
+unmatched: allow
+shell:
+  ask:
+    - git commit -m "wip *"
+    - docker *
+  deny:
+    - git * main
+    - curl * | sh
+    - bash
+    - npm run deploy:*
+    - "*"
+files:
+  read:
+    ask: [config/prod.json]
+    deny: [secrets/]
+  write:
+    allow: [secrets/public/**, node_modules/]
+    ask: [package.json]
+    deny: [secrets/public/keep.txt, "*.lock", build/]
+network:
+  ask: [api.example.com]
+  deny: [tracker.example.com, "ads-*.example.com"]
