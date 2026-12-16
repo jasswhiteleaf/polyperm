@@ -1,4 +1,4 @@
-import { type Diagnostic, type Policy, ruleCovers } from "./model.js";
+import { type Diagnostic, type Policy, type Rule, ruleCovers } from "./model.js";
 
 const SHELL_OPERATORS = /(&&|\|\||;|\||&)/;
 
@@ -70,7 +70,11 @@ export function validatePolicy(policy: Policy): Diagnostic[] {
         out.push({
           ...where,
           severity: "warning",
-          message: `${r.domain} allow "${r.pattern}" never takes effect: deny "${shadow.pattern}" (${shadow.source}) covers it, and deny always wins`,
+          message:
+            `${r.domain} allow "${r.pattern}" never takes effect: deny "${shadow.pattern}" (${shadow.source}) covers it, and deny always wins` +
+            (shadow.preset
+              ? `. To unblock it, add "${shadow.pattern}" under remove.${removeSection(shadow)} in polyperm.yaml`
+              : ""),
         });
       }
     }
@@ -110,4 +114,9 @@ function validateClaudeMode(policy: Policy): Diagnostic[] {
     ];
   }
   return [];
+}
+
+/** Where a rule goes in a `remove` block, e.g. `shell` or `files.write`. */
+function removeSection(r: Rule): string {
+  return r.domain === "mcp" ? `mcp.${r.server}` : r.domain;
 }

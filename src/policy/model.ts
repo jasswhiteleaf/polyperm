@@ -20,6 +20,8 @@ export interface Rule {
   why?: string;
   /** Where the rule came from: a file path or `polyperm:<preset>`. */
   source: string;
+  /** True when the rule came from a shipped preset. Set by the loader, never by a file's name. */
+  preset?: boolean;
   /** True when the rule came from polyperm.local.yaml. */
   local?: boolean;
 }
@@ -44,6 +46,8 @@ export interface Policy {
   };
   /** Every file that went into the policy, in merge order. */
   sources: string[];
+  /** Preset rules left out because a policy file's `remove` names them. */
+  removed: { rule: Rule; by: string }[];
 }
 
 export interface Diagnostic {

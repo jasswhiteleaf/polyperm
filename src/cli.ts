@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { compile, writeFiles } from "./compile.js";
-import { AGENT_NAMES, explainJson, explainText, summaryLines } from "./explain/index.js";
+import { AGENT_NAMES, explainJson, explainText, removedLines, summaryLines } from "./explain/index.js";
 import { PolicyError } from "./policy/load.js";
 import { policyJsonSchema } from "./schema/json-schema.js";
 
@@ -17,7 +17,8 @@ Usage:
 Options for compile:
   -c, --config <file>   Policy file (default: polyperm.yaml in the current directory)
       --root <dir>      Repository root (default: the policy file's directory)
-      --strict          Fail if any deny can't be enforced at all in a target
+      --strict          Fail if a deny you wrote can't be enforced at all in a target
+                        (a preset's deny only warns)
       --force           Write even if it removes hand-written deny or ask rules
       --dry-run         Show what would change without writing
       --no-local        Ignore polyperm.local.yaml
@@ -130,6 +131,11 @@ function main(argv: string[]): number {
       .filter((g) => g.level !== "enforced" && g.rule?.action !== "allow")
       .map((g) => (g.rule ? `${g.rule.domain} ${g.rule.server ?? ""} ${g.rule.action} ${g.rule.pattern}` : g.setting)),
   ).size;
+  const removed = removedLines(result);
+  if (removed.length) {
+    console.log(`\n${removed.length} preset rule${removed.length === 1 ? " was" : "s were"} left out, for every agent:`);
+    for (const r of removed) console.log(`  - ${r}`);
+  }
   if (weak) console.log(`\n${weak} rule${weak === 1 ? " isn't" : "s aren't"} fully enforced in every agent. Run \`polyperm explain\` to see why.`);
   return 0;
 }

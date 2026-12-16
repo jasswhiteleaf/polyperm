@@ -43,6 +43,61 @@
       ],
       "description": "What happens to anything no rule covers. Best-effort: each agent's own mode decides in the end."
     },
+    "remove": {
+      "type": "object",
+      "properties": {
+        "shell": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "files": {
+          "type": "object",
+          "properties": {
+            "read": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "write": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "network": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "mcp": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "Preset rules to leave out, written as the preset writes them, such as `shell: [sh *]`. Applies to presets only, and `compile` lists what was left out."
+    },
     "shell": {
       "description": "Shell commands the agent runs.",
       "type": "object",

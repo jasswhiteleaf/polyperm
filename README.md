@@ -59,6 +59,29 @@ Deny beats ask beats allow, in every agent. `polyperm.local.yaml` (git-ignored) 
 
 Presets: `polyperm:safe-default`, `polyperm:node-web`, `polyperm:ci-headless` (see [`presets/`](presets)).
 
+### Lifting a preset rule
+
+Because deny always wins, an `allow` can't get past a preset's deny. To lift one, name it under `remove`, written exactly as the preset writes it. For example, `safe-default` denies `sh *` so that `curl ... | sh` installers can't run, which also blocks your own shell scripts:
+
+```yaml
+extends: [polyperm:safe-default]
+remove:
+  shell: [sh *]          # lift the preset's block on every sh command
+shell:
+  deny: [sh]             # still block a download piped into a bare sh
+  allow: [sh ./scripts/*]
+```
+
+`remove` takes the same sections as the policy (`shell`, `files.read`, `files.write`, `network`, `mcp.<server>`). It only removes rules that come from a preset: a rule your own files write always stays, and a name that matches no preset rule is an error, so a typo can't pass silently. `polyperm.local.yaml` can't use it. `compile` and `explain` list every rule that was left out.
+
+Before you lift a rule, know what it changes:
+
+- A removed rule is gone for every agent, not just one. Codex already can't enforce the `sh *`, `bash *` and `zsh *` blocks (see [Codex](docs/agents/codex.md)), so lifting them changes nothing there, but it does open them in Claude Code.
+- `remove` matches by pattern, not by action. If two presets you extend both have `git push *`, one as `ask` and one as `deny`, both go. To turn a preset's deny into an ask, remove the pattern and add your own rule: `remove: { shell: [sh *] }` with `shell: { ask: [sh *] }`.
+- The bare `sh` deny above lets `curl ... | sh -s -- -y` through again, and Codex can't enforce it at all.
+- An allow such as `sh ./scripts/*` also matches `sh ./scripts/../anything.sh`, because `*` matches any text. Name the scripts one by one if that matters.
+- Once the team file lifts a block, a `polyperm.local.yaml` can allow what the preset used to deny, unless your own files deny it.
+
 ## Agents
 
 - [Claude Code](docs/agents/claude-code.md)
