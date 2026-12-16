@@ -76,6 +76,11 @@ export function compile(opts: CompileOptions = {}): CompileResult {
             "\n  Add them to polyperm.yaml, or run again with --force to remove them.",
         );
       }
+      if (merged.keptRestrictions.length) {
+        result.notes.push(
+          `Kept ${merged.keptRestrictions.length} deny or ask rule${merged.keptRestrictions.length > 1 ? "s" : ""} in ${CLAUDE_SETTINGS_PATH} that Polyperm has no rule for: ${merged.keptRestrictions.join(", ")}. Edit that file to change them.`,
+        );
+      }
       if (merged.droppedAllows.length) {
         notes.push(
           `Removing ${merged.droppedAllows.length} hand-written allow rule${merged.droppedAllows.length > 1 ? "s" : ""} from ${CLAUDE_SETTINGS_PATH} that polyperm.yaml doesn't have: ${merged.droppedAllows.join(", ")}`,
