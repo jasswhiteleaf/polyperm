@@ -24,6 +24,14 @@ node dist/cli.js explain
 
 `compile` writes `.claude/settings.json`, `.codex/rules/polyperm.rules` and a marked block in `.codex/config.toml`, keeping everything it doesn't own. `explain` shows, rule by rule, which agents enforce it fully, which only partly, and why. Add `--json` for tools, or `--agent codex` for one agent.
 
+### Already use Claude Code?
+
+```sh
+node dist/cli.js import --from claude
+```
+
+`import` reads `.claude/settings.json` and writes a `polyperm.yaml` with the same rules, so `compile` gives Claude Code back what it had and gives the other agents the same policy. It lists every rule it couldn't turn into a Polyperm rule, such as `Agent(Explore)` or `WebSearch`, and `compile` keeps the deny and ask ones in `.claude/settings.json` as they are. It never replaces an existing `polyperm.yaml` unless you pass `--force`. See [Claude Code](docs/agents/claude-code.md#import) for the details.
+
 ## The policy
 
 ```yaml

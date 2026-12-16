@@ -1,4 +1,5 @@
 import type { ClaudeCompileResult } from "./compile.js";
+import { equivalentClaudeRule } from "./import.js";
 
 export interface MergeOutcome {
   /** The new file text. */
@@ -8,6 +9,11 @@ export interface MergeOutcome {
    * doesn't contain. Writing would remove them, which weakens the file.
    */
   droppedRestrictions: string[];
+  /**
+   * Deny and ask rules Polyperm has no rule for, such as Agent(Explore). They
+   * can't be written in polyperm.yaml, so they are kept in the file as they are.
+   */
+  keptRestrictions: string[];
   /** Hand-written allow rules that would be removed (this only tightens). */
   droppedAllows: string[];
 }
@@ -44,15 +50,28 @@ export function mergeClaudeSettings(existing: string | undefined, result: Claude
   const oldPerms = (doc.permissions && typeof doc.permissions === "object" ? doc.permissions : {}) as Record<string, unknown>;
   const list = (k: string) => (Array.isArray(oldPerms[k]) ? (oldPerms[k] as unknown[]).map(String) : []);
   const next = result.permissions;
+  // A rule also counts as kept when the policy writes the same rule spelled
+  // another way (Bash(ls:*) for Bash(ls *)), or a stricter one in its place.
+  const kept = (r: string, action: "deny" | "ask" | "allow", lists: string[][]) => {
+    const same = equivalentClaudeRule(r, action);
+    return lists.some((l) => l.includes(r) || (same !== undefined && l.includes(same)));
+  };
+  // A deny or ask rule for something Polyperm has no rule for can't come from
+  // polyperm.yaml, so removing it would weaken the file for no reason. Keep it.
+  const foreign = (action: "deny" | "ask") =>
+    [...new Set(list(action))].filter((r) => !kept(r, action, [next.deny, next.ask]) && equivalentClaudeRule(r, action) === undefined);
+  const keptDeny = foreign("deny");
+  const keptAsk = foreign("ask");
+  const keptRestrictions = [...keptDeny, ...keptAsk];
   const droppedRestrictions = [
-    ...list("deny").filter((r) => !next.deny.includes(r)),
-    ...list("ask").filter((r) => !next.deny.includes(r) && !next.ask.includes(r)),
+    ...list("deny").filter((r) => !keptDeny.includes(r) && !kept(r, "deny", [next.deny])),
+    ...list("ask").filter((r) => !keptAsk.includes(r) && !kept(r, "ask", [next.deny, next.ask])),
   ];
-  const droppedAllows = list("allow").filter((r) => !next.allow.includes(r));
+  const droppedAllows = list("allow").filter((r) => !kept(r, "allow", [next.allow]));
 
   // Rebuild permissions, keeping unknown keys in place.
   const perms: Record<string, unknown> = {};
-  const owned: Record<string, unknown> = { ...next };
+  const owned: Record<string, unknown> = { ...next, deny: [...next.deny, ...keptDeny], ask: [...next.ask, ...keptAsk] };
   for (const [k, v] of Object.entries(oldPerms)) {
     if (k in owned) {
       perms[k] = owned[k];
@@ -79,5 +98,5 @@ export function mergeClaudeSettings(existing: string | undefined, result: Claude
   if (result.sandbox && !("sandbox" in doc)) out.sandbox = { ...result.sandbox };
 
   const indent = existing ? detectIndent(existing) : 2;
-  return { text: `${JSON.stringify(out, null, indent)}\n`, droppedRestrictions, droppedAllows };
+  return { text: `${JSON.stringify(out, null, indent)}\n`, droppedRestrictions, keptRestrictions, droppedAllows };
 }
