@@ -20,6 +20,11 @@ export interface ConvertedRule {
   native: string;
   /** Set when the rule that comes back differs in more than spelling. */
   note?: string;
+  /**
+   * Set when `native` doesn't cover everything the original rule did, so
+   * `compile` must keep the original in the settings file beside it.
+   */
+  keepNative?: boolean;
 }
 
 export type Conversion = { ok: true; rule: ConvertedRule } | { ok: false; reason: string };
@@ -70,29 +75,47 @@ export function fromClaudeRule(native: string, action: Action): Conversion {
   if (EDIT_TOOLS.has(tool) || READ_TOOLS.has(tool)) {
     const read = READ_TOOLS.has(tool);
     const base = read ? "Read" : "Edit";
+    const verb = read ? "read" : "edit";
+    // Tested on Claude Code 2.1.353 (scripts/verify-claude-code): a bare tool
+    // name, or the tool with `*`, switches that one tool off everywhere,
+    // outside the project too. Edit(**) and Read(**) cover the project only.
     const whole = spec === undefined || spec === "*";
     let note: string | undefined;
-    if (tool !== base) {
-      // Claude Code doesn't match Write(path), Glob(path) and the like. As an
-      // allow that makes them no-ops, so converting one would add a permission.
-      if (action === "allow") {
+    let keepNative = false;
+    if (action === "allow") {
+      if (tool !== base) {
+        // Claude Code doesn't match Write(path), Glob(path) and the like. As an
+        // allow that makes them no-ops, so converting one would add a permission.
         return no(
           whole
-            ? `Polyperm has no rule for the ${tool} tool on its own. Use files.${read ? "read" : "write"}.allow to allow every ${read ? "read" : "edit"}.`
+            ? `Polyperm has no rule for the ${tool} tool on its own. Use files.${read ? "read" : "write"}.allow to allow every ${verb}.`
             : `Claude Code doesn't match ${tool}(path) rules, so this one does nothing today. Add the path under files.${read ? "read" : "write"}.allow if you want it.`,
         );
       }
-      note = whole
-        ? `Becomes a rule for every file ${read ? "read" : "edit"}, which is stricter than the ${tool} tool alone.`
-        : `Claude Code doesn't match ${tool}(path) rules, so this did nothing. As ${base}(path) it takes effect.`;
-    } else if (spec === undefined && action === "allow") {
-      note = `A bare ${tool} allow also covers paths outside the project. Polyperm writes ${base}(**), which covers the project.`;
+      if (whole && !read) {
+        // A bare Edit allow lets the Edit tool through but not Write or
+        // NotebookEdit. Edit(**) would let all three write in the project.
+        return no(
+          "In Claude Code a bare Edit allow covers the Edit tool only, not Write. Polyperm's files.write.allow would also allow Write, so add the paths there if you want that.",
+        );
+      }
+      if (whole) note = `A bare ${tool} allow also covers paths outside the project. Polyperm writes ${base}(**), which covers the project.`;
+    } else if (whole) {
+      // Converting to Edit(**) or Read(**) would stop covering files outside
+      // the project, so the rule also stays in the settings file as it is.
+      keepNative = true;
+      note = `Becomes ${base}(**) for every agent, and stays in the settings file as it is, because ${base}(**) covers the project only and ${text} also covers files outside it.`;
+    } else if (tool !== base) {
+      note = `Claude Code doesn't match ${tool}(path) rules, so this did nothing. As ${base}(path) it takes effect.`;
     }
-    const pattern = polyPath(spec ?? "**");
+    const pattern = polyPath(whole ? "**" : spec!);
     if (/^[A-Za-z]:\//.test(pattern)) return no("Write Windows drive paths as //c/path in Claude Code before importing.");
     const domain: Domain = read ? "files.read" : "files.write";
     const nativeRule = read ? readRule(pattern) : editRule(pattern);
-    return { ok: true, rule: { domain, pattern, native: nativeRule, ...(note ? { note } : {}) } };
+    return {
+      ok: true,
+      rule: { domain, pattern, native: nativeRule, ...(note ? { note } : {}), ...(keepNative ? { keepNative } : {}) },
+    };
   }
 
   if (tool === "WebFetch") {
@@ -120,7 +143,7 @@ export function fromClaudeRule(native: string, action: Action): Conversion {
  */
 export function equivalentClaudeRule(native: string, action: Action): string | undefined {
   const c = fromClaudeRule(native, action);
-  return c.ok ? c.rule.native : undefined;
+  return c.ok && !c.rule.keepNative ? c.rule.native : undefined;
 }
 
 export interface SkippedRule {

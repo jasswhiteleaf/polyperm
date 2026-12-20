@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compile, writeFiles } from "../src/compile.js";
-import { fromClaudeRule, importClaude } from "../src/targets/claude/import.js";
+import { equivalentClaudeRule, fromClaudeRule, importClaude } from "../src/targets/claude/import.js";
 import { fixtureNames, stageFixture } from "./helpers/fixture.js";
 
 type Perms = { allow: string[]; ask: string[]; deny: string[]; [k: string]: unknown };
@@ -73,7 +73,8 @@ describe("import --from claude", () => {
     expect(imported.skipped).toEqual([]);
     expect(result.blockers).toEqual([]);
     expect(perms.allow).toEqual(["Bash(ls *)", "mcp__github__*"]);
-    expect(sorted(perms.deny)).toEqual(sorted(["Bash(*)", "Read(/secrets/**)", "Edit(/secrets/**)", "Read(/config/keys.json)", "Edit(/config/keys.json)", "Edit(**)"]));
+    // The bare Edit stays: Edit(**) covers the project only, Edit covers every file.
+    expect(sorted(perms.deny)).toEqual(sorted(["Bash(*)", "Read(/secrets/**)", "Edit(/secrets/**)", "Read(/config/keys.json)", "Edit(/config/keys.json)", "Edit(**)", "Edit"]));
     writeFiles(root, result);
     expect(compile({ root }).files.every((f) => f.unchanged)).toBe(true);
   });
@@ -86,6 +87,10 @@ describe("import --from claude", () => {
     // As a deny it becomes an Edit rule, which is stricter.
     expect(fromClaudeRule("Write(docs/**)", "deny")).toMatchObject({ ok: true, rule: { domain: "files.write", native: "Edit(/docs/**)" } });
     expect(fromClaudeRule("Grep(docs/**)", "ask")).toMatchObject({ ok: true, rule: { domain: "files.read", native: "Read(/docs/**)" } });
+    // A bare Edit allow covers the Edit tool only; Edit(**) would also allow Write.
+    expect(fromClaudeRule("Edit", "allow").ok).toBe(false);
+    expect(fromClaudeRule("Edit(*)", "allow").ok).toBe(false);
+    expect(fromClaudeRule("Read", "allow")).toMatchObject({ ok: true, rule: { native: "Read(**)" } });
     // A bare WebFetch allow would open every host to sandboxed commands as WebFetch(domain:*).
     expect(fromClaudeRule("WebFetch", "allow").ok).toBe(false);
     // network.deny ["*"] means something else in Polyperm.
@@ -95,6 +100,27 @@ describe("import --from claude", () => {
     for (const rule of ["Agent(Explore)", "WebSearch", "Skill(skill:deploy)", "PowerShell(Remove-Item *)", "*", "mcp__*", "mcp__gh__run(model:x)", "Bash()", "WebFetch(domain:a.com:8080)", "Read(C:\\secrets)"]) {
       expect(fromClaudeRule(rule, "deny").ok, rule).toBe(false);
     }
+  });
+
+  it("keeps a whole-tool file deny in the settings file, because Edit(**) and Read(**) cover the project only", () => {
+    // Tested on Claude Code 2.1.353: these switch the tool off outside the project too.
+    for (const [rule, native] of [
+      ["Edit", "Edit(**)"], ["Edit(*)", "Edit(**)"], ["Write", "Edit(**)"], ["Write(*)", "Edit(**)"],
+      ["NotebookEdit", "Edit(**)"], ["Read", "Read(**)"], ["Read(*)", "Read(**)"], ["Glob", "Read(**)"], ["Grep", "Read(**)"],
+    ] as const) {
+      for (const action of ["deny", "ask"] as const) {
+        expect(fromClaudeRule(rule, action), rule).toMatchObject({ ok: true, rule: { native, keepNative: true } });
+        expect(equivalentClaudeRule(rule, action), rule).toBeUndefined();
+      }
+    }
+    // A path rule converts in full.
+    expect(fromClaudeRule("Edit(/src/**)", "deny").ok && (fromClaudeRule("Edit(/src/**)", "deny") as { rule: { keepNative?: boolean } }).rule.keepNative).toBeFalsy();
+    const root = repoWith({ permissions: { deny: ["Write", "Read(*)"], ask: ["Glob"] } });
+    const { imported, result, perms } = roundTrip(root);
+    expect(imported.changed.map((c) => c.rule)).toEqual(["Write", "Read(*)", "Glob"]);
+    expect(result.blockers).toEqual([]);
+    expect(sorted(perms.deny)).toEqual(sorted(["Edit(**)", "Read(**)", "Write", "Read(*)"]));
+    expect(perms.ask).toEqual(["Glob"]);
   });
 
   it("lists what it couldn't import, and compile keeps those restrictions in the settings file", () => {

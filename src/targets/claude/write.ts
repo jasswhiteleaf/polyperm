@@ -10,8 +10,9 @@ export interface MergeOutcome {
    */
   droppedRestrictions: string[];
   /**
-   * Deny and ask rules Polyperm has no rule for, such as Agent(Explore). They
-   * can't be written in polyperm.yaml, so they are kept in the file as they are.
+   * Deny and ask rules polyperm.yaml can't express in full, such as
+   * Agent(Explore), or a bare Edit, which also covers files outside the
+   * project. They are kept in the file as they are.
    */
   keptRestrictions: string[];
   /** Hand-written allow rules that would be removed (this only tightens). */
@@ -56,7 +57,7 @@ export function mergeClaudeSettings(existing: string | undefined, result: Claude
     const same = equivalentClaudeRule(r, action);
     return lists.some((l) => l.includes(r) || (same !== undefined && l.includes(same)));
   };
-  // A deny or ask rule for something Polyperm has no rule for can't come from
+  // A deny or ask rule polyperm.yaml can't express in full can't come from
   // polyperm.yaml, so removing it would weaken the file for no reason. Keep it.
   const foreign = (action: "deny" | "ask") =>
     [...new Set(list(action))].filter((r) => !kept(r, action, [next.deny, next.ask]) && equivalentClaudeRule(r, action) === undefined);

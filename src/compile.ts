@@ -78,7 +78,7 @@ export function compile(opts: CompileOptions = {}): CompileResult {
       }
       if (merged.keptRestrictions.length) {
         result.notes.push(
-          `Kept ${merged.keptRestrictions.length} deny or ask rule${merged.keptRestrictions.length > 1 ? "s" : ""} in ${CLAUDE_SETTINGS_PATH} that Polyperm has no rule for: ${merged.keptRestrictions.join(", ")}. Edit that file to change them.`,
+          `Kept ${merged.keptRestrictions.length} deny or ask rule${merged.keptRestrictions.length > 1 ? "s" : ""} in ${CLAUDE_SETTINGS_PATH} that polyperm.yaml can't express in full: ${merged.keptRestrictions.join(", ")}. Edit that file to change them.`,
         );
       }
       if (merged.droppedAllows.length) {
