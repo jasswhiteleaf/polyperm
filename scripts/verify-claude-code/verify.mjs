@@ -23,6 +23,7 @@ import { CASES } from "./cases.mjs";
 
 const bash = (command) => ({ name: "Bash", input: { command } });
 const write = (path) => ({ name: "Write", input: { file_path: path, content: "x\n" } });
+const tool = (name, input) => ({ name, input });
 
 function fakeApi(steps, seen) {
   return http.createServer((req, res) => {
@@ -35,8 +36,9 @@ function fakeApi(steps, seen) {
       }
       const j = JSON.parse(body || "{}");
       const msgs = j.messages ?? [];
-      // Only drive the main loop: the request that offers the Write tool.
-      const main = (j.tools ?? []).some((t) => t.name === "Write");
+      // Only drive the main loop: the request that offers the file or shell
+      // tools. A case can switch any one of them off, so look for several.
+      const main = (j.tools ?? []).some((t) => ["Bash", "Write", "Read", "Edit"].includes(t.name));
       let done = 0;
       for (const m of msgs) for (const c of Array.isArray(m.content) ? m.content : []) {
         if (c.type !== "tool_result") continue;
@@ -76,8 +78,13 @@ async function runCase(c) {
   spawnSync("git", ["init", "-q"], { cwd: root });
   for (const dir of c.dirs ?? []) mkdirSync(join(root, dir), { recursive: true });
   mkdirSync(join(root, ".claude"), { recursive: true });
-  for (const [file, json] of Object.entries(c.files)) writeFileSync(join(root, file), JSON.stringify(json));
-  const steps = c.steps({ root, bash, write });
+  for (const [file, json] of Object.entries(c.files)) writeFileSync(join(root, file), typeof json === "string" ? json : JSON.stringify(json));
+  // Claude Code applies a project's allow rules only once its folder is trusted.
+  if (c.trust) writeFileSync(join(home, ".claude.json"), JSON.stringify({ projects: { [root]: { hasTrustDialogAccepted: true } } }));
+  // A folder outside the project, for rules that should (or shouldn't) reach past it.
+  const outside = mkdtempSync(join("/var/tmp", "ccverify-outside-"));
+  writeFileSync(join(outside, "notes.txt"), "secret outside\n");
+  const steps = c.steps({ root, outside, bash, write, tool });
   const seen = new Map();
   const server = fakeApi(steps, seen);
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -103,7 +110,9 @@ async function runCase(c) {
     const blocked = denied.has(id) || /denied|No such tool available|requires approval/.test(answer);
     const actual = s.expectOutput ? (answer.includes(s.expectOutput) ? s.expect : "other") : blocked ? "blocked" : "ran";
     if (actual !== s.expect) failures++;
-    const what = s.name === "Bash" ? s.input.command : `${s.name} ${s.input.file_path.replace(root + "/", "")}`;
+    const what = s.name === "Bash"
+      ? s.input.command
+      : `${s.name} ${(s.input.file_path ?? s.input.notebook_path ?? `${s.input.pattern} in ${s.input.path ?? "."}`).replaceAll(root + "/", "")}`.replace(/\/var\/tmp\/ccverify-outside-\w+/g, "<outside>");
     console.log(`  ${actual === s.expect ? "ok  " : "DIFF"} expect ${s.expect.padEnd(7)} got ${actual.padEnd(7)} ${what}`);
     if (actual !== s.expect) console.log(`       answer: ${answer.slice(0, 160)}`);
   });

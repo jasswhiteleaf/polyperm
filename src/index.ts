@@ -7,6 +7,8 @@ export { PolicyFile, LocalPolicyFile } from "./schema/policy.js";
 export { policyJsonSchema } from "./schema/json-schema.js";
 export { compileClaude } from "./targets/claude/compile.js";
 export { mergeClaudeSettings } from "./targets/claude/write.js";
+export { importClaude } from "./targets/claude/import.js";
+export type { ImportResult } from "./targets/claude/import.js";
 export { compileCodex } from "./targets/codex/compile.js";
 export { mergeCodexConfig, renderRules } from "./targets/codex/write.js";
 export { explainJson, explainText } from "./explain/index.js";

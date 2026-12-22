@@ -42,7 +42,38 @@ Claude Code applies a project's `allow` rules and `additionalDirectories` only a
 ## Safety checks in `compile`
 
 - If the existing file has `deny` or `ask` rules the policy doesn't, `compile` stops and lists them, because writing would remove them. `--force` overrides this.
+- A rule spelled another way counts as the same rule: `Bash(ls:*)` for `Bash(ls *)`, `Read(./a/b)` or `Read(a/b)` for `Read(/a/b)`, a bare `Bash` for `Bash(*)`, and `mcp__server` for `mcp__server__*`.
+- A `deny` or `ask` rule that Polyperm has no rule for, such as `Agent(Explore)`, `WebSearch` or a bare `WebFetch`, stays in the file as it is, and `explain` names it in its notes. Edit the file to change it.
 - `agents.claude.defaultMode` can't undo `unmatched`: `unmatched: deny` requires `dontAsk`, and `bypassPermissions` requires `unmatched: allow`.
+
+## Import
+
+`polyperm import --from claude` builds `polyperm.yaml` from `.claude/settings.json`. Checked against the [permissions](https://code.claude.com/docs/en/permissions) docs on Dec 16, 2026, and the file-tool rows tested on Claude Code 2.1.353 on Dec 20, 2026 (see [Tested behaviour](#tested-behaviour)). A rule is converted only when compiling it back gives Claude Code the same rule or a stricter one.
+
+| Claude Code | Polyperm | Notes |
+| --- | --- | --- |
+| `Bash(cmd)`, `Bash(cmd:*)`, bare `Bash` | `shell` | `:*` becomes ` *`, and a bare `Bash` becomes `*` |
+| `Read(path)` | `files.read` | A deny also comes back with an `Edit(path)` deny |
+| `Edit(path)` | `files.write` | |
+| `Write(path)`, `NotebookEdit(path)`, `MultiEdit(path)` in `deny` or `ask` | `files.write` | Claude Code doesn't match these, so the rule did nothing. As `Edit(path)` it takes effect |
+| `Glob(path)`, `Grep(path)` in `deny` or `ask` | `files.read` | The same, as `Read(path)` |
+| A bare `Edit`, `Write`, `NotebookEdit` or `MultiEdit`, or one with `(*)`, in `deny` or `ask` | `files.write: ["**"]` | The original rule also stays in the settings file, because it covers files outside the project and `Edit(**)` doesn't |
+| A bare `Read`, `Glob` or `Grep`, or one with `(*)`, in `deny` or `ask` | `files.read: ["**"]` | The same, beside `Read(**)` |
+| A bare `Read` in `allow` | `files.read.allow: ["**"]` | Narrower: the bare rule also allows reads outside the project |
+| `WebFetch(domain:host)` | `network` | |
+| `mcp__server__tool`, `mcp__server` | `mcp.<server>` | |
+| `defaultMode: dontAsk` | `unmatched: deny` | Applies to every agent |
+| `defaultMode: bypassPermissions` | `unmatched: allow` and `agents.claude.defaultMode` | Applies to every agent, so read it before you compile |
+| Other modes, `additionalDirectories`, `disableBypassPermissionsMode`, `disableAutoMode` | `agents.claude` | |
+
+Not imported, and listed when you run it:
+
+- `Write(path)`, `Glob(path)` and the like in `allow`. They do nothing in Claude Code today, so converting one would add a permission.
+- A bare `Edit`, `Write`, `NotebookEdit`, `Glob` or `Grep` in `allow`. Each allows that one tool only, and `files.write.allow` would also allow the others.
+- A bare `WebFetch`, and `WebFetch(domain:*)` in `deny` or `ask`. Polyperm's network rules are per host, and `network.deny: ["*"]` means every host that isn't allowed.
+- Rules for other tools (`Agent`, `Skill`, `WebSearch`, `PowerShell`), tool-name wildcards such as `mcp__*`, and rules on an MCP tool's parameters.
+
+Paths written relative to the current directory, such as `Read(a/b)`, come back anchored at the repository root, as `Read(/a/b)`. That is the same place when Claude Code starts in the root. `import` reads `.claude/settings.json` only, not `settings.local.json` or your user settings, and leaves the `sandbox` block alone.
 
 ## Tested behaviour
 
@@ -62,5 +93,24 @@ Run `node scripts/verify-claude-code/verify.mjs` to repeat these checks. It star
 | `Edit(**/docs/)` | blocked | blocked | blocked |
 
 `Edit(docs)`, `Edit(docs/**)` and `Edit(**/docs/**)` also matched a file named `src/docs`, which is broader than gitignore but never weaker. Every `Edit` path rule applied to the Write tool. `Edit(**)` covers files inside the project only, not `/var/tmp`.
+
+**File tools, Dec 20, 2026, Claude Code 2.1.353.** These are the behaviours `import` relies on. "Outside" is a folder under `/var/tmp`.
+
+| Rule | What it does |
+| --- | --- |
+| `Write(path)`, `NotebookEdit(path)`, `Glob(path)`, `Grep(path)` in `deny` | Nothing. The tool still runs on that path |
+| `Write(path)`, `Glob(path)` in `allow` | Nothing |
+| `Read(/secret/**)` in `deny` | Blocks `Read`, `Glob` and `Grep` there, and writes too |
+| Bare `Edit` (or `Edit(*)`) in `deny` | Switches the `Edit` tool off, outside the project too. `Write` and `NotebookEdit` still write |
+| Bare `Write` (or `Write(*)`) in `deny` | Switches the `Write` tool off everywhere. `Edit` still edits |
+| Bare `Read` (or `Read(*)`) in `deny` | Switches `Read` off everywhere and blocks every write. `Glob` and `Grep` still run |
+| Bare `Glob`, `Grep`, `NotebookEdit` in `deny` | Switches that one tool off |
+| `Edit(**)`, `Read(**)` in `deny` | Inside the project only: reads and writes outside still run |
+| `Bash` or `Bash(*)` in `deny` | Switches the `Bash` tool off |
+| Bare `Edit` in `allow` | Allows the `Edit` tool, but not `Write` or `NotebookEdit` |
+| Bare `Write` in `allow` | Allows `Write` everywhere, outside the project too |
+| Bare `Read` in `allow` | Allows reads outside the project. `Read(**)` doesn't |
+
+`MultiEdit` is no longer a tool in 2.1.353, so a `MultiEdit` rule matches nothing. The `allow` cases need a trusted folder, so the script marks the test folder as trusted in its throwaway home.
 
 Not yet tested: interactive mode, macOS (Seatbelt rather than bubblewrap), and Windows.
