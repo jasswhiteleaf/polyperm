@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "files": {
+    ".claude/settings.json": {
+      "permissions.allow": "sha256-a72dc59b477af4a25a3d741c55012a83042d7b6c4e0777903ac743e41c2bc012",
+      "permissions.ask": "sha256-048aa562e4250bd6072351e9953c5eac9a7a4a3e24d4bf8183946922daf54274",
+      "permissions.deny": "sha256-40f44cfb7f62535c77c039a0da091fd2630f2fc7817f106b1f4f8f5be6cc58e9",
+      "sandbox.enabled": "sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "sandbox.autoAllowBashIfSandboxed": "sha256-fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+    },
+    ".codex/rules/polyperm.rules": {
+      "file": "sha256-4500c7874037940ec56335a8b7e49fcc1dd7598dc82488d7dbfab91a80f2cc00"
+    },
+    ".codex/config.toml": {
+      "polyperm settings": "sha256-930ef2203f60b660394f2a1df248633e31e4252abd2b3750c7b9886a9548522b",
+      "polyperm profile": "sha256-0b59889181af59a7a4943fe64756884d3c8cbaa437976cf7fa274195c1ebbbaf"
+    },
+    ".grok/config.toml": {
+      "polyperm rules": "sha256-07a74b1ef0df6e18d30de46d69ee9a68f468b9e6a6ce31a2b4c2e2f8f17dd0f6"
+    },
+    ".grok/sandbox.toml": {
+      "polyperm profile": "sha256-41e96d2e984f36fc9d7b745281137b6b70e982d74fb58cc5ba078670ad85601d"
+    },
+    ".cursor/permissions.json": {
+      "mcpAllowlist": "sha256-70220dc9e965ca96fc0a6e2aeba9fb1126b5dca5e8346af4b44aa44e7897dbcc"
+    }
+  },
+  "why": [
+    {
+      "action": "deny",
+      "domain": "network",
+      "pattern": "pastebin.com",
+      "why": "No uploads to paste sites"
+    }
+  ]
+}

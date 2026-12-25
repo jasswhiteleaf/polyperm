@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "files": {
+    ".codex/rules/polyperm.rules": {
+      "file": "sha256-a1c3ed82b29a353e496f6fd7fadc7f1a5d6490ca3bd56811018f2f9296180256"
+    },
+    ".codex/config.toml": {
+      "polyperm settings": "sha256-9a82f75c3fbd0df254bf0858d44762014f624e8002c0adb09cfa98a430559607",
+      "polyperm profile": "sha256-76b9f452c8b61169171e3e6126f257aeabae197cd4757e557041e5ddd2e16b1c"
+    }
+  },
+  "why": [
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "npm publish *",
+      "why": "Releases go through CI"
+    }
+  ]
+}

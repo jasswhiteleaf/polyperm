@@ -465,7 +465,7 @@ describe("grok-build target pieces", () => {
     expect(on.blockers.join("\n")).toMatch(/deny "git push \*" .* agents-window.*agents_window: false/);
     const off = compile({ root: repo({ "polyperm.yaml": `${policy}agents:\n  grok-build:\n    agents_window: false\n` }), strict: true });
     expect(off.blockers).toEqual([]);
-    expect(off.files.map((f) => f.path)).toEqual([".grok/config.toml", ".grok/sandbox.toml"]);
+    expect(off.files.map((f) => f.path)).toEqual([".grok/config.toml", ".grok/sandbox.toml", "polyperm.lock.json"]);
   });
 
   it("writes nothing over a Grok file it can't merge safely", () => {

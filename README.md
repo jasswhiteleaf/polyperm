@@ -24,6 +24,8 @@ node dist/cli.js explain
 
 `compile` writes `.claude/settings.json`, `.codex/rules/polyperm.rules`, `.grok/config.toml`, `.grok/sandbox.toml`, `.cursor/permissions.json` and marked blocks in `.codex/config.toml`, keeping everything it doesn't own. `explain` shows, rule by rule, which agents enforce it fully, which only partly, and why. Add `--json` for tools, or `--agent codex` for one agent.
 
+`compile` also writes `polyperm.lock.json`: a hash of each section it owns, plus the reasons in your policy. Commit it. If someone edits a generated section by hand, the next `compile` warns before it replaces the edit (`--dry-run` shows the warning without writing). Your own settings around those sections aren't tracked.
+
 ### Already use Claude Code?
 
 ```sh

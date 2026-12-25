@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "files": {
+    ".claude/settings.json": {
+      "permissions.allow": "sha256-74962e3b5262fefe2458d7446f80dd0860fa9cd0578a097e4ed390440530652c",
+      "permissions.ask": "sha256-e78dd50497d36f0bfb99b47c1318b1a230366342b62998ecf47848e70aa67bb2",
+      "permissions.deny": "sha256-bcbaeea32aa411f1ecbb234935f24fc9b3c8ba6272420c5b00db733fde5540c8"
+    },
+    ".codex/rules/polyperm.rules": {
+      "file": "sha256-4500c7874037940ec56335a8b7e49fcc1dd7598dc82488d7dbfab91a80f2cc00"
+    },
+    ".codex/config.toml": {
+      "polyperm settings": "sha256-09fe9958274bbcf8e726f3b47a837f9182ba6b3ca2cfb942832d9bfcbdec4a4c",
+      "polyperm profile": "sha256-761545ad56a8176b0932303fa3bf9fb4e8e3c483019485a09d5b9f66a29ebd38"
+    },
+    ".grok/config.toml": {
+      "polyperm rules": "sha256-5234674d5e1e9c32650005e38a819ca32362f01c4011fe43c85b8e678bdeaadc"
+    },
+    ".grok/sandbox.toml": {
+      "polyperm profile": "sha256-9b1b30a74fea0ac9efc18beba0ff3038fbd7c0762aa4bb2e36f518296371ff83"
+    }
+  },
+  "why": [
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "secrets/**",
+      "why": "Team secrets"
+    },
+    {
+      "action": "deny",
+      "domain": "files.write",
+      "pattern": ".github/workflows/**",
+      "why": "CI changes go through review"
+    }
+  ]
+}

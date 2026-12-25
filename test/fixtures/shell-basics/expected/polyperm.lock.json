@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "files": {
+    ".claude/settings.json": {
+      "permissions.allow": "sha256-1625a98d9c63ad63c9028c615ccb82021fb47fd8bc115860d646887e5fb86eae",
+      "permissions.ask": "sha256-5bedd3d29e04214c406211840ed2adcb05e889b499678ce4b9edb5d26f92d84c",
+      "permissions.deny": "sha256-1980b74e6eaa82a45e012e69d435a8f896098b27fa6e46dbeac79769ec6b2064"
+    },
+    ".codex/rules/polyperm.rules": {
+      "file": "sha256-a3f1c07ca2b8b2492ed5c1969ff316d829bd372969f3b3af5b851de4faec5fea"
+    },
+    ".codex/config.toml": {
+      "polyperm settings": "sha256-09fe9958274bbcf8e726f3b47a837f9182ba6b3ca2cfb942832d9bfcbdec4a4c",
+      "polyperm profile": "sha256-3238b84240bff9cf067104efb2870df624cce97090716f24c369d38e8c282d46"
+    },
+    ".grok/config.toml": {
+      "polyperm rules": "sha256-d6fb7b618df6123c05b596563f1cdc98ee3cbec04b5b1908b36c57c4f5ff5444"
+    },
+    ".cursor/permissions.json": {
+      "terminalAllowlist": "sha256-1caeae144b65377283494050aa44f65f628736afdc1982eb63da0ea1d9475bf3"
+    }
+  },
+  "why": [
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "rm -rf *",
+      "why": "Use git clean or delete files one by one"
+    },
+    {
+      "action": "ask",
+      "domain": "shell",
+      "pattern": "git push *",
+      "why": "Pushes leave your machine"
+    }
+  ]
+}
