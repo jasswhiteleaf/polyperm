@@ -1,0 +1,174 @@
+{
+  "gaps": [
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "pastebin.com",
+        "source": "polyperm.yaml",
+        "why": "No uploads to paste sites"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "ask",
+        "pattern": "api.openai.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "registry.npmjs.org",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "*.github.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "delete_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no deny list. This stays off its allowlist, which is all Polyperm can do."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "merge_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no deny list. This stays off its allowlist, which is all Polyperm can do."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "ask",
+        "pattern": "create_pull_request",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "prompt-only",
+      "native": [],
+      "reason": "Left off the allowlist, so the Agents Window's run mode decides whether to ask."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "get_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "best-effort",
+      "native": [
+        "mcpAllowlist \"github:get_*\""
+      ],
+      "reason": "Runs without asking. Grok's docs call the allowlist a convenience, not a security boundary."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "list_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "best-effort",
+      "native": [
+        "mcpAllowlist \"github:list_*\""
+      ],
+      "reason": "Runs without asking. Grok's docs call the allowlist a convenience, not a security boundary."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "search_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "best-effort",
+      "native": [
+        "mcpAllowlist \"github:search_*\""
+      ],
+      "reason": "Runs without asking. Grok's docs call the allowlist a convenience, not a security boundary."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml",
+        "server": "my.server"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no deny list. This stays off its allowlist, which is all Polyperm can do."
+    },
+    {
+      "target": "agents-window",
+      "setting": "unmatched: ask",
+      "level": "prompt-only",
+      "native": [],
+      "reason": "Each person's run mode decides. A repository can't set it."
+    }
+  ],
+  "notes": [
+    "In the Agents Window, a list in .cursor/permissions.json replaces the allowlist of the same kind in your own editor settings. If nobody on the team uses the Agents Window, set agents.grok-build.agents_window: false."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

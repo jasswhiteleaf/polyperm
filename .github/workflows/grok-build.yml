@@ -1,0 +1,43 @@
+name: Real Grok Build
+
+# Checks the behaviours the Grok Build target relies on against a real `grok`
+# binary, and runs Polyperm's own generated rules and sandbox profile on it.
+# No model or account is needed: a fake API on 127.0.0.1 scripts the tool
+# calls. Pull requests use the pinned version the target was written against;
+# the nightly run also tries the latest Grok Build.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "37 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  grok-build:
+    name: Grok Build ${{ matrix.grok }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        grok: ${{ github.event_name == 'schedule' && fromJSON('["1.0.116", "latest"]') || fromJSON('["1.0.116"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install bubblewrap for the sandbox cases
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq bubblewrap
+          # Ubuntu 24.04 blocks the user namespaces bubblewrap needs.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: Install Grok Build ${{ matrix.grok }}
+        run: npm install --prefix "$RUNNER_TEMP/grok" "@xai-official/grok@${{ matrix.grok }}"
+      - name: Check the real behaviours
+        run: GROK_BIN="$RUNNER_TEMP/grok/node_modules/.bin/grok" node scripts/verify-grok-build/verify.mjs

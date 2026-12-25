@@ -1,0 +1,20 @@
+{
+  "terminalAllowlist": [
+    "npm run",
+    "npm test",
+    "npm ci",
+    "pnpm run",
+    "pnpm test",
+    "yarn run",
+    "yarn test",
+    "git status",
+    "git diff",
+    "git log",
+    "git show"
+  ],
+  "mcpAllowlist": [
+    "github:get_*",
+    "github:list_*",
+    "github:search_*"
+  ]
+}

@@ -1,0 +1,13 @@
+# >>> polyperm profile (generated from polyperm.yaml; edit that file, not this block)
+# Use it with: grok --sandbox polyperm
+[profiles.polyperm]
+extends = "workspace"
+deny = [
+  "**/.env",
+  "**/.env.*",
+  "secrets/",
+  "**/*.pem",
+  "~/.ssh/",
+  "/etc/shadow",
+]
+# <<< polyperm profile

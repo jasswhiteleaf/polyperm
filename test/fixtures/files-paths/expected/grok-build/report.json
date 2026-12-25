@@ -1,0 +1,252 @@
+{
+  "gaps": [
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(**/.env)",
+        "Read(**/.env/**)",
+        "Edit(**/.env)",
+        "Edit(**/.env/**)",
+        "sandbox deny \"**/.env\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too. On Linux, a matching file created later in the session isn't covered."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env.*",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(**/.env.*)",
+        "Read(**/.env.*/**)",
+        "Edit(**/.env.*)",
+        "Edit(**/.env.*/**)",
+        "sandbox deny \"**/.env.*\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too. On Linux, a matching file created later in the session isn't covered."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "secrets/**",
+        "source": "polyperm.yaml",
+        "why": "Team secrets"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(./secrets/**)",
+        "Edit(./secrets/**)",
+        "sandbox deny \"secrets/\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "**/*.pem",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(**/*.pem)",
+        "Read(**/*.pem/**)",
+        "Edit(**/*.pem)",
+        "Edit(**/*.pem/**)",
+        "sandbox deny \"**/*.pem\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too. On Linux, a matching file created later in the session isn't covered."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "~/.ssh/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(~/.ssh/**)",
+        "Edit(~/.ssh/**)",
+        "sandbox deny \"~/.ssh/\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "//etc/shadow",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(/etc/shadow)",
+        "Read(/etc/shadow/**)",
+        "Edit(/etc/shadow)",
+        "Edit(/etc/shadow/**)",
+        "sandbox deny \"/etc/shadow\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "C:\\Users\\dev\\.aws\\credentials",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(C:/Users/dev/.aws/credentials)",
+        "Read(C:/Users/dev/.aws/credentials/**)",
+        "Edit(C:/Users/dev/.aws/credentials)",
+        "Edit(C:/Users/dev/.aws/credentials/**)"
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Grok has no file sandbox on Windows, so there is no profile entry for a drive path."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "ask",
+        "pattern": "config/production.json",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(./config/production.json)",
+        "Read(./config/production.json/**)"
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Always-approve mode skips this question for Grok's own file tools."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "allow",
+        "pattern": "docs/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [],
+      "reason": "Grok reads files without asking by default."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": ".github/workflows/**",
+        "source": "polyperm.yaml",
+        "why": "CI changes go through review"
+      },
+      "level": "best-effort",
+      "native": [
+        "Edit(./.github/workflows/**)"
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Grok's sandbox can't make a path inside the repository read-only, so it doesn't close this gap."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": "**/migrations/*.sql",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Edit(**/migrations/*.sql)",
+        "Edit(**/migrations/*.sql/**)"
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Grok's sandbox can't make a path inside the repository read-only, so it doesn't close this gap."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.write",
+        "action": "ask",
+        "pattern": "package.json",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Edit(**/package.json)",
+        "Edit(**/package.json/**)"
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Always-approve mode skips this question for Grok's own file tools."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "src/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(./src/**)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "./tests/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(./tests/**)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "/docs/",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(./docs)",
+        "Edit(./docs/**)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "setting": "unmatched: ask",
+      "native": [],
+      "level": "best-effort",
+      "reason": "Grok asks in Ask mode, but its terminal starts in Auto-review mode, where a classifier approves what it judges safe. Read-only commands never ask."
+    }
+  ],
+  "notes": [
+    "Grok applies .grok/config.toml only after you trust this folder. Until then none of these rules apply, deny rules included.",
+    "A repository can't switch Grok's sandbox on. Start Grok from the repository root with `grok --sandbox polyperm`; Linux needs bubblewrap installed, and Windows has no sandbox.",
+    "Grok also reads .claude/settings.json. The deny and ask rules are the same, but Grok takes an exact allow there, such as Bash(git status), to cover longer commands that start with it."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

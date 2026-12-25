@@ -1,7 +1,7 @@
 # Network allow list with deny "*", which needs the sandbox in Claude Code,
 # and MCP rules including a server name with a dot.
 version: 1
-targets: [claude, codex]
+targets: [claude, codex, grok-build]
 network:
   allow: [registry.npmjs.org, "*.github.com"]
   ask: [api.openai.com]

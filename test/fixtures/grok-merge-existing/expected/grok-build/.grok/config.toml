@@ -1,0 +1,26 @@
+# Team MCP servers
+[mcp_servers.docs]
+command = "docs-mcp"   # keep this comment
+
+[[permission.rules]]
+action = "deny"
+tool = "bash"
+pattern = "terraform apply*"
+
+# >>> polyperm rules (generated from polyperm.yaml; edit that file, not this block)
+[permission]
+# "[g]it status" means exactly "git status": without a wildcard, Grok would match longer commands too.
+deny = [
+  "Bash(sudo *)",
+  "Bash([s]udo)",
+  "Read(**/.env)",
+  "Read(**/.env/**)",
+  "Edit(**/.env)",
+  "Edit(**/.env/**)",
+]
+allow = [
+  "Bash(npm test *)",
+  "Bash([n]pm test)",
+  "MCPTool([d]ocs__search)",
+]
+# <<< polyperm rules

@@ -1,0 +1,25 @@
+# >>> polyperm profile (generated from polyperm.yaml; edit that file, not this block)
+# Use it with: grok --sandbox polyperm
+[profiles.polyperm]
+extends = "workspace"
+deny = [
+  "**/.env",
+  "**/.env.*",
+  "**/*.pem",
+  "**/*.key",
+  "~/.ssh/",
+  "~/.aws/",
+  "secrets/",
+]
+
+[profiles.polyperm.network]
+default = "deny"
+allow = [
+  "registry.npmjs.org",
+  "registry.yarnpkg.com",
+  "github.com",
+  "*.github.com",
+  "*.githubusercontent.com",
+]
+deny = []
+# <<< polyperm profile

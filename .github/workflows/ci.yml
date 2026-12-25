@@ -42,4 +42,7 @@ jobs:
           diff "$dir/.claude/settings.json" test/fixtures/spec-example/expected/claude/.claude/settings.json
           diff "$dir/.codex/rules/polyperm.rules" test/fixtures/spec-example/expected/codex/.codex/rules/polyperm.rules
           diff "$dir/.codex/config.toml" test/fixtures/spec-example/expected/codex/.codex/config.toml
+          diff "$dir/.grok/config.toml" test/fixtures/spec-example/expected/grok-build/.grok/config.toml
+          diff "$dir/.grok/sandbox.toml" test/fixtures/spec-example/expected/grok-build/.grok/sandbox.toml
+          diff "$dir/.cursor/permissions.json" test/fixtures/spec-example/expected/agents-window/.cursor/permissions.json
           node dist/cli.js explain --root "$dir" > /dev/null

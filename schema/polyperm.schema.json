@@ -685,17 +685,24 @@
         },
         "grok-build": {
           "type": "object",
-          "propertyNames": {
-            "type": "string"
+          "properties": {
+            "agents_window": {
+              "description": "Set to false when nobody uses the Agents Window (the former Cursor editor). Polyperm then leaves .cursor/permissions.json alone and out of the report. The Agents Window has no deny rules, so with it on, --strict fails on every deny your team writes. Default: true.",
+              "type": "boolean"
+            }
           },
-          "additionalProperties": {}
+          "additionalProperties": false
         },
         "cursor": {
+          "description": "Alias for `grok-build`.",
           "type": "object",
-          "propertyNames": {
-            "type": "string"
+          "properties": {
+            "agents_window": {
+              "description": "Set to false when nobody uses the Agents Window (the former Cursor editor). Polyperm then leaves .cursor/permissions.json alone and out of the report. The Agents Window has no deny rules, so with it on, --strict fails on every deny your team writes. Default: true.",
+              "type": "boolean"
+            }
           },
-          "additionalProperties": {}
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

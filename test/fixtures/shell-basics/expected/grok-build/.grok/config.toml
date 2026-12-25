@@ -1,0 +1,25 @@
+# >>> polyperm rules (generated from polyperm.yaml; edit that file, not this block)
+[permission]
+# "[g]it status" means exactly "git status": without a wildcard, Grok would match longer commands too.
+deny = [
+  "Bash(rm -rf *)",
+  "Bash([r]m -rf)",
+  "Bash(sudo *)",
+  "Bash([s]udo)",
+  "Bash(git push --force *)",
+  "Bash([g]it push --force)",
+]
+ask = [
+  "Bash(git push *)",
+  "Bash([g]it push)",
+]
+allow = [
+  "Bash(npm run *)",
+  "Bash([n]pm run)",
+  "Bash([g]it status)",
+  "Bash(git diff *)",
+  "Bash([g]it diff)",
+  "Bash(make *)",
+  "Bash([m]ake)",
+]
+# <<< polyperm rules

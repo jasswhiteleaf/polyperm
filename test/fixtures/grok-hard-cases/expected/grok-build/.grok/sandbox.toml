@@ -1,0 +1,23 @@
+# >>> polyperm profile (generated from polyperm.yaml; edit that file, not this block)
+# Use it with: grok --sandbox polyperm
+[profiles.polyperm]
+extends = "workspace"
+deny = [
+  "logs/*.log",
+  "logs/*/**/*.log",
+  "/etc/shadow",
+  "~/.ssh/",
+  "**/build",
+]
+
+[profiles.polyperm.network]
+default = "deny"
+allow = [
+  "*.github.com",
+  "example.com",
+]
+deny = [
+  "gist.github.com",
+  "uploads.example.com",
+]
+# <<< polyperm profile

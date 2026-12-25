@@ -1,0 +1,422 @@
+{
+  "gaps": [
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "sh",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no deny list. This stays off its allowlist, which is all Polyperm can do."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "cargo * --publish",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no deny list. This stays off its allowlist, which is all Polyperm can do."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "ask",
+        "pattern": "git log --all",
+        "source": "polyperm.yaml"
+      },
+      "level": "prompt-only",
+      "native": [],
+      "reason": "Left off the allowlist, so the Agents Window's run mode decides whether to ask."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git status",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "terminalAllowlist \"git status\""
+      ],
+      "reason": "Runs without asking, with any arguments after it. Grok's docs call the allowlist a convenience, not a security boundary."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git log *",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Left out: an allowlist entry for \"git log\" could also run commands that match ask \"git log --all\", and there is no deny list to stop them."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm run build:prod",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Left out: the allowlist takes a plain command prefix, and reads \":\" and wildcards its own way."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "cargo *",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Left out: an allowlist entry for \"cargo\" could also run commands that match deny \"cargo * --publish\", and there is no deny list to stop them."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "echo $HOME [x] {y} ?",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Left out: the allowlist takes a plain command prefix, and reads \":\" and wildcards its own way."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "secrets/{a,b}/*.txt",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "logs/**.log",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "//etc/shadow",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "~/.ssh/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "C:\\Users\\me\\keys",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "build/",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "ask",
+        "pattern": "notes/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": "src/generated",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "*.md",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "docs/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "**",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "gist.github.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "api-*.example.net",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "ask",
+        "pattern": "uploads.example.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "*.github.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "example.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "cdn-*.example.net",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "10.0.0.1",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "*.example.net",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no host rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "delete_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no deny list. This stays off its allowlist, which is all Polyperm can do."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "ask",
+        "pattern": "create_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "prompt-only",
+      "native": [],
+      "reason": "Left off the allowlist, so the Agents Window's run mode decides whether to ask."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "get_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "best-effort",
+      "native": [
+        "mcpAllowlist \"github:get_*\""
+      ],
+      "reason": "Runs without asking. Grok's docs call the allowlist a convenience, not a security boundary."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "*_issue",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Left out: it could also run tools that match deny \"delete_*\", and there is no deny list to stop them."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "list_repos",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "best-effort",
+      "native": [
+        "mcpAllowlist \"github:list_repos\""
+      ],
+      "reason": "Runs without asking. Grok's docs call the allowlist a convenience, not a security boundary."
+    },
+    {
+      "target": "agents-window",
+      "setting": "unmatched: allow",
+      "level": "prompt-only",
+      "native": [],
+      "reason": "Each person's run mode decides. A repository can't set it."
+    }
+  ],
+  "notes": [
+    "In the Agents Window, a list in .cursor/permissions.json replaces the allowlist of the same kind in your own editor settings. If nobody on the team uses the Agents Window, set agents.grok-build.agents_window: false."
+  ],
+  "diagnostics": [
+    {
+      "source": "polyperm.yaml",
+      "severity": "warning",
+      "message": "network deny \"api-*.example.net\": only a leading \"*.\" wildcard works everywhere. Claude Code's sandbox ignores other wildcards."
+    },
+    {
+      "source": "polyperm.yaml",
+      "severity": "warning",
+      "message": "network allow \"cdn-*.example.net\": only a leading \"*.\" wildcard works everywhere. Claude Code's sandbox ignores other wildcards."
+    }
+  ],
+  "skippedTargets": []
+}

@@ -1,0 +1,8 @@
+# Team MCP servers
+[mcp_servers.docs]
+command = "docs-mcp"   # keep this comment
+
+[[permission.rules]]
+action = "deny"
+tool = "bash"
+pattern = "terraform apply*"

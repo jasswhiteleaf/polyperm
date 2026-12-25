@@ -1,0 +1,6 @@
+{
+  "terminalAllowlist": [
+    "npm test",
+    "docker ps"
+  ]
+}
