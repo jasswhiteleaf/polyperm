@@ -26,6 +26,8 @@ export interface ClaudeCompileResult {
   permissions: ClaudePermissions;
   /** Sandbox keys to set, when network rules need the sandbox. */
   sandbox?: ClaudeSandbox;
+  /** The policy keeps the PowerShell tool on, so a bare PowerShell deny in the file goes. */
+  allowPowerShell?: true;
   gaps: Gap[];
   notes: string[];
 }
@@ -37,8 +39,10 @@ export interface ClaudeCompileResult {
  * wrappers and `bash -c "..."`. `eval`, script files and text piped into a
  * shell are not.
  */
-function bashReason(pattern: string, action: "ask" | "deny"): string {
-  return `${bashOnlyReason(pattern, action)} The rule doesn't cover the PowerShell tool on Windows (see Notes).`;
+function bashReason(pattern: string, action: "ask" | "deny", powershellOn: boolean): string {
+  const reason = bashOnlyReason(pattern, action);
+  if (!powershellOn) return reason;
+  return `${reason} The rule doesn't cover the PowerShell tool, which agents.claude.allowPowerShell keeps on.`;
 }
 
 /** How the rule can be sidestepped inside the Bash tool itself. */
@@ -51,12 +55,18 @@ function bashOnlyReason(pattern: string, action: "ask" | "deny"): string {
 }
 
 /**
- * Checked against the Claude Code docs on Dec 25, 2026. That Bash rules don't
- * reach the PowerShell tool was also tested on Claude Code 2.1.358 (the
- * powershell case in scripts/verify-claude-code).
+ * Bash rules don't reach Claude Code's separate PowerShell tool, so a policy
+ * with a shell deny or ask rule denies that whole tool. A scoped
+ * PowerShell(...) rule would not do: it covers one spelling, and it keeps
+ * PowerShell on beside Git Bash, where a Bash deny alone switches it off.
+ * Checked against the docs on Dec 25, 2026 and tested on Claude Code 2.1.358
+ * (the powershell cases in scripts/verify-claude-code).
  */
-const POWERSHELL_NOTE =
-  "Windows: your shell rules cover Claude Code's Bash tool, not its PowerShell tool. Without Git Bash installed, Claude runs commands in PowerShell, and no shell deny or ask rule applies there: a denied command gets Claude Code's usual prompt, or runs if PowerShell is allowed. With Git Bash installed, a shell deny rule makes Claude Code turn PowerShell off, unless CLAUDE_CODE_USE_POWERSHELL_TOOL=1 or a PowerShell(...) rule keeps it on.";
+export const POWERSHELL_TOOL = "PowerShell";
+const POWERSHELL_OFF_NOTE =
+  "Polyperm turns Claude Code's PowerShell tool off, because your shell rules cover its Bash tool only. On Windows without Git Bash, that leaves Claude no shell: install Git for Windows, or set agents.claude.allowPowerShell: true to keep PowerShell without these rules.";
+const POWERSHELL_ALLOWED_NOTE =
+  "agents.claude.allowPowerShell is on, so your shell deny and ask rules don't cover Claude Code's PowerShell tool: a denied command gets Claude Code's usual prompt there, or runs if PowerShell is allowed. Without Git Bash on Windows, PowerShell is Claude's only shell. With Git Bash, a shell deny rule still makes Claude Code turn PowerShell off, unless CLAUDE_CODE_USE_POWERSHELL_TOOL=1 or a PowerShell(...) rule keeps it on.";
 
 const WINDOWS_SANDBOX_NOTE =
   "Windows: Claude Code's sandbox runs on macOS, Linux and WSL2, not on native Windows. There, the limits this report credits to the sandbox don't apply to shell commands. Run Claude Code in WSL2 to get them.";
@@ -94,6 +104,9 @@ export function compileClaude(policy: Policy): ClaudeCompileResult {
     : undefined;
   const mode = policy.agents.claude?.defaultMode ?? (policy.unmatched === "deny" ? "dontAsk" : undefined);
 
+  const shellLimits = policy.rules.some((r) => r.domain === "shell" && r.action !== "allow");
+  const powershellOn = policy.agents.claude?.allowPowerShell === true;
+
   for (const r of policy.rules) {
     switch (r.domain) {
       case "shell": {
@@ -102,7 +115,7 @@ export function compileClaude(policy: Policy): ClaudeCompileResult {
         gaps.push(
           r.action === "allow"
             ? gap(r, "enforced", [native])
-            : gap(r, "best-effort", [native], bashReason(r.pattern, r.action)),
+            : gap(r, "best-effort", [native], bashReason(r.pattern, r.action, powershellOn)),
         );
         break;
       }
@@ -182,6 +195,8 @@ export function compileClaude(policy: Policy): ClaudeCompileResult {
     }
   }
 
+  if (shellLimits && !powershellOn) add("deny", POWERSHELL_TOOL);
+
   // Never weaker: Claude Code evaluates deny, then ask, then allow, so a rule
   // that appears in deny can't be allowed. Still, drop exact duplicates from
   // weaker lists so the file reads the way it behaves.
@@ -202,14 +217,14 @@ export function compileClaude(policy: Policy): ClaudeCompileResult {
   notes.push(
     "Claude Code reads .claude/settings.json from the folder it starts in. Start it from the repository root: started in a subfolder, none of these rules apply.",
   );
-  if (policy.rules.some((r) => r.domain === "shell" && r.action !== "allow")) notes.push(POWERSHELL_NOTE);
+  if (shellLimits) notes.push(powershellOn ? POWERSHELL_ALLOWED_NOTE : POWERSHELL_OFF_NOTE);
   if (sandbox) notes.push(WINDOWS_SANDBOX_NOTE);
   if (lists.allow.length || opts.additionalDirectories) {
     notes.push(
       "Claude Code applies a project's allow rules only after you accept its trust dialog for this folder. Deny and ask rules apply right away.",
     );
   }
-  return { permissions, ...(sandbox ? { sandbox } : {}), gaps, notes };
+  return { permissions, ...(sandbox ? { sandbox } : {}), ...(powershellOn ? { allowPowerShell: true } : {}), gaps, notes };
 }
 
 function unmatchedGap(policy: Policy, mode: string | undefined): Gap {

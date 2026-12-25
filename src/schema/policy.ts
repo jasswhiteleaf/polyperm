@@ -63,12 +63,18 @@ export const ClaudeDefaultMode = z.enum([
   "bypassPermissions",
 ]);
 
-/** Escape hatches passed through to Claude Code's `permissions` object as-is. */
+/** Passed through to Claude Code's `permissions` object as-is, except allowPowerShell, which is Polyperm's own. */
 export const ClaudeAgentOptions = z.strictObject({
   defaultMode: ClaudeDefaultMode.optional(),
   additionalDirectories: z.array(nonEmpty).optional(),
   disableBypassPermissionsMode: z.literal("disable").optional(),
   disableAutoMode: z.literal("disable").optional(),
+  allowPowerShell: z
+    .boolean()
+    .optional()
+    .describe(
+      "Shell rules cover Claude Code's Bash tool only, so when the policy has a shell deny or ask rule, Polyperm denies the whole PowerShell tool. Set to true to keep PowerShell on, without those rules covering it. Default: false.",
+    ),
 });
 
 /**

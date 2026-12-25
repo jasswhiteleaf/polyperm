@@ -247,6 +247,20 @@ export function importClaude(settingsText: string, path = ".claude/settings.json
     if (perms[key] === "disable") claude[key] = "disable";
   }
 
+  // compile denies the whole PowerShell tool when there is a shell deny or
+  // ask rule, so a bare PowerShell deny comes back by itself.
+  if (shell.deny || shell.ask) {
+    const psRules = skipped.filter((s) => /^PowerShell(\(|$)/.test(s.rule));
+    const back = psRules.filter((s) => s.action === "deny" && s.rule === "PowerShell");
+    imported += back.length;
+    for (const s of back) skipped.splice(skipped.indexOf(s), 1);
+    if (!back.length) {
+      notes.push(
+        `compile also turns Claude Code's PowerShell tool off, because shell rules cover its Bash tool only.${psRules.length ? " Your PowerShell rules suggest you use it." : ""} Set agents.claude.allowPowerShell: true to keep it on.`,
+      );
+    }
+  }
+
   const ordered = (l: Lists): Lists => ({
     ...(l.deny ? { deny: l.deny } : {}),
     ...(l.ask ? { ask: l.ask } : {}),

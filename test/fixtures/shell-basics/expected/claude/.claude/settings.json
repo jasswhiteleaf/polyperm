@@ -12,7 +12,8 @@
     "deny": [
       "Bash(rm -rf *)",
       "Bash(sudo *)",
-      "Bash(git push --force *)"
+      "Bash(git push --force *)",
+      "PowerShell"
     ]
   }
 }

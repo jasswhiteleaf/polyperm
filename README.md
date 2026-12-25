@@ -24,6 +24,8 @@ node dist/cli.js explain
 
 `compile` writes `.claude/settings.json`, `.codex/rules/polyperm.rules` and a marked block in `.codex/config.toml`, keeping everything it doesn't own. `explain` shows, rule by rule, which agents enforce it fully, which only partly, and why. Add `--json` for tools, or `--agent codex` for one agent.
 
+On Windows, Claude Code also has a PowerShell tool that shell rules don't cover, so `compile` turns it off when your policy denies or asks about shell commands. Claude then needs Git Bash. See [Windows](docs/agents/claude-code.md#windows) for how to keep PowerShell on.
+
 ### Already use Claude Code?
 
 ```sh

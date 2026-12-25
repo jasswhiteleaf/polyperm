@@ -643,6 +643,10 @@
             "disableAutoMode": {
               "type": "string",
               "const": "disable"
+            },
+            "allowPowerShell": {
+              "description": "Shell rules cover Claude Code's Bash tool only, so when the policy has a shell deny or ask rule, Polyperm denies the whole PowerShell tool. Set to true to keep PowerShell on, without those rules covering it. Default: false.",
+              "type": "boolean"
             }
           },
           "additionalProperties": false
