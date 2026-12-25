@@ -11,8 +11,9 @@ import { checkRulesFile, mergeCodexConfig, renderRules } from "./targets/codex/w
 import { compileGrok, GROK_CONFIG_PATH, GROK_SANDBOX_PATH } from "./targets/grok/compile.js";
 import { compileWindow, WINDOW_PATH, WINDOW_TARGET } from "./targets/grok/window.js";
 import { mergeGrokConfig, mergeGrokSandbox, mergeWindow } from "./targets/grok/write.js";
+import { planOpenCode } from "./targets/opencode/write.js";
 
-const NATIVE_PATHS = [CLAUDE_SETTINGS_PATH, CODEX_RULES_PATH, CODEX_CONFIG_PATH, GROK_CONFIG_PATH, GROK_SANDBOX_PATH, WINDOW_PATH];
+const NATIVE_PATHS = [CLAUDE_SETTINGS_PATH, CODEX_RULES_PATH, CODEX_CONFIG_PATH, GROK_CONFIG_PATH, GROK_SANDBOX_PATH, WINDOW_PATH, "opencode.json", "opencode.jsonc"];
 
 export interface OutputFile {
   /** The target that owns this file, or "lock" for polyperm.lock.json. */
@@ -154,6 +155,14 @@ export function compile(opts: CompileOptions = {}): CompileResult {
         ]);
         report(WINDOW_TARGET, win);
       }
+    } else if (target === "opencode") {
+      const { result, path, text, unchanged, blockers: found } = planOpenCode(root, policy, opts.force);
+      blockers.push(...found);
+      owned.push({ path, text, sections: result.permission.map(([key]) => `permission.${key}`) });
+      files.push({ target, path, text, unchanged });
+      gaps.push(...result.gaps);
+      notes.push(...result.notes);
+      byTarget.push({ target, gaps: result.gaps, notes: result.notes });
     } else {
       skippedTargets.push(target);
     }

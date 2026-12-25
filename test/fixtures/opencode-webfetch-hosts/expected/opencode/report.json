@@ -1,0 +1,114 @@
+{
+  "gaps": [
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm test *",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "bash[\"npm test *\"] = \"allow\""
+      ]
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "evil.registry.npmjs.org",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "webfetch[\"*://evil.registry.npmjs.org\"] = \"deny\"",
+        "webfetch[\"*://evil.registry.npmjs.org/*\"] = \"deny\"",
+        "webfetch[\"*://evil.registry.npmjs.org:*\"] = \"deny\""
+      ],
+      "reason": "Applies to webfetch, which compares the URL as written, so a host in capitals isn't matched. Shell commands such as curl can still reach it."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "webfetch = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's webfetch and websearch tools. Shell commands such as curl can still reach any host."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "network",
+        "action": "ask",
+        "pattern": "api.example.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "webfetch[\"https://api.example.com\"] = \"ask\"",
+        "webfetch[\"https://api.example.com/*\"] = \"ask\"",
+        "webfetch[\"http://api.example.com\"] = \"ask\"",
+        "webfetch[\"http://api.example.com/*\"] = \"ask\""
+      ],
+      "reason": "Applies to webfetch, which compares the URL as written, so a host in capitals isn't matched. Shell commands such as curl can still reach it."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "registry.npmjs.org",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "webfetch[\"https://registry.npmjs.org\"] = \"allow\"",
+        "webfetch[\"https://registry.npmjs.org/*\"] = \"allow\"",
+        "webfetch[\"http://registry.npmjs.org\"] = \"allow\"",
+        "webfetch[\"http://registry.npmjs.org/*\"] = \"allow\""
+      ]
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "*.github.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Left out, so webfetch refuses these hosts: in OpenCode \"*\" also matches \"/\", so the rule would let through a URL such as https://evil.example/x.github.com/."
+    },
+    {
+      "target": "opencode",
+      "setting": "unmatched: deny",
+      "level": "best-effort",
+      "native": [
+        "*_*[\"*\"] = \"deny\"",
+        "external_directory[\"*\"] = \"deny\"",
+        "edit[\"*\"] = \"deny\"",
+        "bash[\"*\"] = \"deny\""
+      ],
+      "reason": "Commands, edits, web access, MCP tools and folders outside the project are refused unless a rule allows them. Reads and searches inside the project, subagents and skills run without asking."
+    }
+  ],
+  "notes": [
+    "Start OpenCode from the root of the git repository. OpenCode 2 matches paths from the folder it starts in, and OpenCode 1 can't match paths with a folder in them outside a git repository.",
+    "OpenCode's --auto mode approves everything that would ask. Deny rules still hold.",
+    "OpenCode 1 merges each person's own ~/.config/opencode/opencode.json into this file. A pattern they also have there keeps its earlier place, so a broader rule here can override it.",
+    "In OpenCode 1, answering \"Allow always\" to one read or edit prompt lifts every rule of that kind, deny rules too, until the session ends. In OpenCode 2, deny rules hold.",
+    "webfetch_hosts is on, so OpenCode 1 refuses to start with this file. Everyone needs OpenCode 2.",
+    "An allowed command can still write a file through a redirect: \"git diff > file\" matches \"git diff *\", and OpenCode doesn't check the edit rules for it."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

@@ -292,6 +292,7 @@ export function loadPolicy(opts: LoadOptions = {}): LoadResult {
     const a = layer.file.agents;
     if (a?.claude) agents.claude = { ...agents.claude, ...a.claude };
     if (a?.codex) agents.codex = { ...agents.codex, ...a.codex };
+    if (a?.opencode) agents.opencode = { ...agents.opencode, ...a.opencode };
     const grok = { ...a?.cursor, ...a?.["grok-build"] };
     if (Object.keys(grok).length) agents["grok-build"] = { ...agents["grok-build"], ...grok };
   }

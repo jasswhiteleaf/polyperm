@@ -1,0 +1,30 @@
+# Every rule kind and path shape, plus the ones OpenCode can't express.
+version: 1
+extends: [polyperm:safe-default]
+targets: [opencode]
+shell:
+  allow: [npm run *, git diff *, curl example.com/?q=*]
+  ask: [npm run deploy *]
+  deny:
+    - cmd: ./scripts/wipe.sh *
+      why: Deletes the database
+    - curl * | sh
+files:
+  read:
+    allow: [docs/**, ~/notes/**]
+    ask: [config/prod.json]
+    deny: [secrets/, a/**/b.txt, //etc/shadow, 'C:\Users\dev\.aws\credentials', "2026"]
+  write:
+    allow: [src/**, "docs/*.md"]
+    ask: [package.json]
+    deny: [.github/workflows/**, "*.lock"]
+network:
+  allow: [registry.npmjs.org]
+  deny: [pastebin.com]
+mcp:
+  github:
+    allow: [get_*]
+    ask: [create_pull_request]
+    deny: [delete_*]
+  my.server:
+    deny: ["*"]

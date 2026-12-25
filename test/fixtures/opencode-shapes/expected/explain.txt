@@ -1,0 +1,143 @@
+polyperm explain — 1 agent, 38 rules
+
+OpenCode    7 enforced · 29 best-effort · 1 prompt-only · 2 not possible
+
+Not fully enforced:
+  deny  shell   rm -rf *   (Use git clean, or delete files one by one)
+        OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
+                                only as written, so "env rm -rf", bash -c "rm -rf" or a
+                                script file that runs it wouldn't match this rule.
+                                OpenCode has no sandbox to fall back on.
+  deny  shell   sudo *   (Agents shouldn't need root)
+        OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
+                                only as written, so "env sudo", bash -c "sudo" or a
+                                script file that runs it wouldn't match this rule.
+                                OpenCode has no sandbox to fall back on.
+  deny  shell   sh *   (Blocks piping a download into a shell (curl ... | sh))
+        OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
+                                only as written, so "env sh", bash -c "sh" or a script
+                                file that runs it wouldn't match this rule. OpenCode has
+                                no sandbox to fall back on.
+  deny  shell   bash *   (Blocks piping a download into a shell (curl ... | bash))
+        OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
+                                only as written, so "env bash", bash -c "bash" or a
+                                script file that runs it wouldn't match this rule.
+                                OpenCode has no sandbox to fall back on.
+  deny  shell   zsh *   (Blocks piping a download into a shell (curl ... | zsh))
+        OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
+                                only as written, so "env zsh", bash -c "zsh" or a script
+                                file that runs it wouldn't match this rule. OpenCode has
+                                no sandbox to fall back on.
+  ask   shell   git push *   (Pushes leave your machine)
+        OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
+                                only as written, so "env git push", bash -c "git push"
+                                or a script file that runs it wouldn't trigger this
+                                prompt. OpenCode has no sandbox to fall back on.
+  deny  read    .env   (Holds secrets)
+        OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
+                                tool, and shell commands such as cat, can still show the
+                                file.
+  deny  read    .env.*   (Holds secrets)
+        OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
+                                tool, and shell commands such as cat, can still show the
+                                file.
+  deny  read    **/*.pem   (Private keys)
+        OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
+                                tool, and shell commands such as cat, can still show the
+                                file.
+  deny  read    **/*.key   (Private keys)
+        OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
+                                tool, and shell commands such as cat, can still show the
+                                file.
+  deny  read    ~/.ssh/**   (SSH keys)
+        OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
+                                tool, and shell commands such as cat, can still show the
+                                file.
+  deny  read    ~/.aws/**   (Cloud credentials)
+        OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
+                                tool, and shell commands such as cat, can still show the
+                                file.
+  ask   network *
+        OpenCode  best-effort   Applies to OpenCode's webfetch and websearch tools.
+                                Shell commands such as curl can still reach any host.
+  deny  shell   ./scripts/wipe.sh *   (Deletes the database)
+        OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
+                                only as written, so "env ./scripts/wipe.sh", bash -c
+                                "./scripts/wipe.sh" or a script file that runs it
+                                wouldn't match this rule. OpenCode has no sandbox to
+                                fall back on.
+  deny  shell   curl * | sh
+        OpenCode  not possible  OpenCode checks each command in a chain or pipe on its
+                                own, so a rule with a shell operator never matches.
+                                Write one rule per command.
+  ask   shell   npm run deploy *
+        OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
+                                only as written, so "env npm run deploy", bash -c "npm
+                                run deploy" or a script file that runs it wouldn't
+                                trigger this prompt. OpenCode has no sandbox to fall
+                                back on.
+  allow shell   curl example.com/?q=*
+        OpenCode  not possible  Left out: in OpenCode "?" matches any character, so this
+                                would allow more commands than it says.
+  deny  read    secrets/
+        OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
+                                tool, and shell commands such as cat, can still show the
+                                file.
+  deny  read    a/**/b.txt
+        OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
+                                tool, and shell commands such as cat, can still show the
+                                file.
+  deny  read    //etc/shadow
+        OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
+                                tool, and shell commands such as cat, can still show the
+                                file.
+  deny  read    C:\Users\dev\.aws\credentials
+        OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
+                                tool, and shell commands such as cat, can still show the
+                                file.
+  deny  read    2026
+        OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
+                                tool, and shell commands such as cat, can still show the
+                                file.
+  ask   read    config/prod.json
+        OpenCode  best-effort   Applies to OpenCode's read tool. Its grep tool, and
+                                shell commands such as cat, can still show the file.
+  deny  write   .github/workflows/**
+        OpenCode  best-effort   Applies to OpenCode's edit, write and patch tools. A
+                                shell command can still change the file.
+  deny  write   *.lock
+        OpenCode  best-effort   Applies to OpenCode's edit, write and patch tools. A
+                                shell command can still change the file.
+  ask   write   package.json
+        OpenCode  best-effort   Applies to OpenCode's edit, write and patch tools. A
+                                shell command can still change the file.
+  deny  network pastebin.com
+        OpenCode  prompt-only   OpenCode 1 has one webfetch setting for every host, so
+                                it asks each time instead of refusing this one. Shell
+                                commands such as curl can still reach it. Set
+                                agents.opencode.webfetch_hosts: true once everyone is on
+                                OpenCode 2.
+  ask   mcp     github: create_pull_request
+        OpenCode  best-effort   OpenCode asks first, but its --auto mode approves every
+                                prompt.
+  unmatched: ask
+        OpenCode  best-effort   OpenCode asks before commands, edits, web access, MCP
+                                tools and folders outside the project. Reads and
+                                searches inside the project, subagents and skills run
+                                without asking. --auto approves every prompt.
+
+Notes:
+  - Start OpenCode from the root of the git repository. OpenCode 2 matches paths from
+    the folder it starts in, and OpenCode 1 can't match paths with a folder in them
+    outside a git repository.
+  - OpenCode's --auto mode approves everything that would ask. Deny rules still hold.
+  - OpenCode 1 merges each person's own ~/.config/opencode/opencode.json into this file.
+    A pattern they also have there keeps its earlier place, so a broader rule here can
+    override it.
+  - In OpenCode 1, answering "Allow always" to one read or edit prompt lifts every rule
+    of that kind, deny rules too, until the session ends. In OpenCode 2, deny rules
+    hold.
+  - OpenCode applies these rules after its own agents' rules, so its plan agent, which
+    normally can't edit, follows the edit rules here instead.
+  - An allowed command can still write a file through a redirect: "git diff > file"
+    matches "git diff *", and OpenCode doesn't check the edit rules for it.

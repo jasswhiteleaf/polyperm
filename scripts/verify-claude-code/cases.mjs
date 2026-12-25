@@ -20,6 +20,22 @@ const nbEdit = (tool, path) => tool("NotebookEdit", { notebook_path: path, cell_
 
 export const CASES = [
   {
+    name: "powershell",
+    about: "Bash deny and ask rules don't reach the PowerShell tool; Read deny rules do",
+    needs: ["pwsh"],
+    files: { ".env": "SECRET=x\n", [S]: { permissions: { deny: ["Bash(git tag *)", "Read(.env)"], ask: ["Bash(git push *)"] } } },
+    args: ["--allowedTools", "Bash,PowerShell"],
+    // Off by default outside Windows. The invariant setting lets pwsh start without ICU.
+    env: { CLAUDE_CODE_USE_POWERSHELL_TOOL: "1", DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1" },
+    steps: ({ bash, tool }) => [
+      { ...bash("git tag x"), expect: "blocked" },
+      { ...bash("git push origin main"), expect: "blocked" },
+      { ...tool("PowerShell", { command: "git tag x" }), expect: "ran" },
+      { ...tool("PowerShell", { command: "git push origin main" }), expect: "ran" },
+      { ...tool("PowerShell", { command: "Get-Content .env" }), expect: "blocked" },
+    ],
+  },
+  {
     name: "bare-sh",
     about: "Bash(sh) catches a pipe into sh, /bin/sh and env sh, but not sh -c, sh -s or a script",
     files: deny("Bash(sh)"),

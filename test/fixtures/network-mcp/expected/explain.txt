@@ -119,6 +119,9 @@ Not fully enforced:
 Notes:
   - Claude Code reads .claude/settings.json from the folder it starts in. Start it from
     the repository root: started in a subfolder, none of these rules apply.
+  - Windows: Claude Code's sandbox runs on macOS, Linux and WSL2, not on native Windows.
+    There, the limits this report credits to the sandbox don't apply to shell commands.
+    Run Claude Code in WSL2 to get them.
   - Claude Code applies a project's allow rules only after you accept its trust dialog
     for this folder. Deny and ask rules apply right away.
   - Codex reads .codex/ only after you trust this project. Until then none of these

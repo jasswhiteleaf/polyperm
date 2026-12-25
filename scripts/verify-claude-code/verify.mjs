@@ -10,6 +10,7 @@
  *   node scripts/verify-claude-code/verify.mjs [case-name ...]
  *
  * Needs `claude` on PATH. The sandbox case needs bubblewrap and socat on Linux.
+ * The PowerShell case needs PowerShell 7 (pwsh).
  * Prints one line per tool call: expected, actual, and the tool's answer.
  * Exits 1 if anything differs, so a Claude Code update that changes a
  * behaviour Polyperm relies on shows up here first.
@@ -92,6 +93,7 @@ async function runCase(c) {
     PATH: process.env.PATH, HOME: home, TERM: "dumb",
     ANTHROPIC_API_KEY: "sk-ant-dummy", ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.address().port}`,
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1",
+    ...c.env,
   };
   const child = spawn("claude", ["-p", "go", "--output-format", "json", ...(c.args ?? [])], {
     cwd: join(root, c.cwd ?? "."), env, stdio: ["ignore", "pipe", "pipe"],
@@ -110,8 +112,8 @@ async function runCase(c) {
     const blocked = denied.has(id) || /denied|No such tool available|requires approval/.test(answer);
     const actual = s.expectOutput ? (answer.includes(s.expectOutput) ? s.expect : "other") : blocked ? "blocked" : "ran";
     if (actual !== s.expect) failures++;
-    const what = s.name === "Bash"
-      ? s.input.command
+    const what = s.input.command
+      ? `${s.name === "Bash" ? "" : `${s.name}: `}${s.input.command}`
       : `${s.name} ${(s.input.file_path ?? s.input.notebook_path ?? `${s.input.pattern} in ${s.input.path ?? "."}`).replaceAll(root + "/", "")}`.replace(/\/var\/tmp\/ccverify-outside-\w+/g, "<outside>");
     console.log(`  ${actual === s.expect ? "ok  " : "DIFF"} expect ${s.expect.padEnd(7)} got ${actual.padEnd(7)} ${what}`);
     if (actual !== s.expect) console.log(`       answer: ${answer.slice(0, 160)}`);

@@ -1,0 +1,13 @@
+# Host-by-host webfetch rules, which need OpenCode 2, with nobody there to answer a prompt.
+version: 1
+targets: [opencode]
+unmatched: deny
+shell:
+  allow: [npm test *]
+network:
+  allow: [registry.npmjs.org, "*.github.com"]
+  ask: [api.example.com]
+  deny: [evil.registry.npmjs.org, "*"]
+agents:
+  opencode:
+    webfetch_hosts: true

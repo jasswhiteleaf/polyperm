@@ -38,12 +38,29 @@ export interface ClaudeCompileResult {
  * shell are not.
  */
 function bashReason(pattern: string, action: "ask" | "deny"): string {
+  return `${bashOnlyReason(pattern, action)} The rule doesn't cover the PowerShell tool on Windows (see Notes).`;
+}
+
+/** How the rule can be sidestepped inside the Bash tool itself. */
+function bashOnlyReason(pattern: string, action: "ask" | "deny"): string {
   const literal = pattern.replace(/ \*$/, "").replace(/\*/g, "...");
   const examples = `eval "${literal}", or a script file that runs it,`;
   return action === "deny"
     ? `Claude Code checks each command in a chain or pipe, but only as written, so ${examples} wouldn't match this rule. Turn on the sandbox for an OS-level limit.`
     : `Claude Code checks each command in a chain or pipe, but only as written, so ${examples} wouldn't trigger this prompt. They still prompt unless an allow rule or the permission mode approves them.`;
 }
+
+/**
+ * Checked against the Claude Code docs on Dec 25, 2026. That Bash rules don't
+ * reach the PowerShell tool was also tested on Claude Code 2.1.358 (the
+ * powershell case in scripts/verify-claude-code).
+ */
+const POWERSHELL_NOTE =
+  "Windows: your shell rules cover Claude Code's Bash tool, not its PowerShell tool. Without Git Bash installed, Claude runs commands in PowerShell, and no shell deny or ask rule applies there: a denied command gets Claude Code's usual prompt, or runs if PowerShell is allowed. With Git Bash installed, a shell deny rule makes Claude Code turn PowerShell off, unless CLAUDE_CODE_USE_POWERSHELL_TOOL=1 or a PowerShell(...) rule keeps it on.";
+
+const WINDOWS_SANDBOX_NOTE =
+  "Windows: Claude Code's sandbox runs on macOS, Linux and WSL2, not on native Windows. There, the limits this report credits to the sandbox don't apply to shell commands. Run Claude Code in WSL2 to get them.";
+
 const FILE_TOOLS_ONLY =
   "Applies to Claude's file tools and to Bash commands that name the file (cat, sed, tee). A script, or a search such as \"grep -r\", can still reach it unless the sandbox is on.";
 
@@ -185,6 +202,8 @@ export function compileClaude(policy: Policy): ClaudeCompileResult {
   notes.push(
     "Claude Code reads .claude/settings.json from the folder it starts in. Start it from the repository root: started in a subfolder, none of these rules apply.",
   );
+  if (policy.rules.some((r) => r.domain === "shell" && r.action !== "allow")) notes.push(POWERSHELL_NOTE);
+  if (sandbox) notes.push(WINDOWS_SANDBOX_NOTE);
   if (lists.allow.length || opts.additionalDirectories) {
     notes.push(
       "Claude Code applies a project's allow rules only after you accept its trust dialog for this folder. Deny and ask rules apply right away.",

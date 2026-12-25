@@ -1,0 +1,7 @@
+# Compiling into a commented opencode.jsonc keeps the comments, the other keys
+# and the permissions Polyperm has no rule for.
+version: 1
+targets: [opencode]
+unmatched: allow
+shell:
+  deny: [rm -rf *]

@@ -87,6 +87,20 @@ describe("lock file", () => {
     }
   });
 
+  it("tracks OpenCode's rules key by key, and leaves its other permissions alone", () => {
+    const t = setup(`${POLICY}mcp:\n  "my.server":\n    deny: [drop]\ntargets: [opencode]\n`, { "opencode.jsonc": '{\n  // ours\n  "permission": { "task": "deny" }\n}\n' });
+    t.run();
+    const good = t.get("opencode.jsonc");
+    const sections = Object.keys(parseLock(t.get(LOCK_PATH))!.files["opencode.jsonc"]!);
+    expect(sections).toContain("permission.bash");
+    expect(sections.some((s) => /my.server_drop/.test(s))).toBe(true);
+    expect(sections).not.toContain("permission.task");
+    t.put("opencode.jsonc", good.replace('"task": "deny"', '"task": "ask"'));
+    expect(t.warnings()).toEqual([]);
+    t.put("opencode.jsonc", good.replace('"npm test *": "allow"', '"npm *": "allow"'));
+    expect(t.warnings()).toEqual([expect.stringMatching(/^opencode\.jsonc: was edited since the last compile \(permission\.bash\)/)]);
+  });
+
   it("doesn't take a policy change for a hand edit", () => {
     const t = setup();
     t.run();

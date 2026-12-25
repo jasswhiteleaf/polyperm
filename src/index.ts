@@ -16,5 +16,7 @@ export { mergeCodexConfig, renderRules } from "./targets/codex/write.js";
 export { compileGrok } from "./targets/grok/compile.js";
 export { compileWindow } from "./targets/grok/window.js";
 export { mergeGrokConfig, mergeGrokSandbox, mergeWindow } from "./targets/grok/write.js";
+export { compileOpenCode } from "./targets/opencode/compile.js";
+export { mergeOpenCodeConfig } from "./targets/opencode/write.js";
 export { explainJson, explainText } from "./explain/index.js";
 export type { ExplainJson, ExplainOptions } from "./explain/index.js";

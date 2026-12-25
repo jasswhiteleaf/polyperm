@@ -27,15 +27,17 @@ export const WHOLE_FILE = "file";
 
 /**
  * One owned section of a native file: a marked block by its label, a JSON
- * value by its dotted path, or the whole file. Undefined when it isn't there.
+ * value as "key" or "key.key", or the whole file. Undefined when it isn't there.
  */
 export function readSection(path: string, name: string, text: string): string | undefined {
   // A checkout on Windows may turn line endings into CRLF; that is no edit.
   const lf = text.replace(/\r\n/g, "\n");
   if (name === WHOLE_FILE) return lf;
-  if (path.endsWith(".json")) {
+  if (/\.jsonc?$/.test(path)) {
     let value: unknown = parseJsonc(lf, [], { allowTrailingComma: true });
-    for (const key of name.split(".")) {
+    // Split once: a key, such as an MCP tool name, can hold a dot itself.
+    const dot = name.indexOf(".");
+    for (const key of dot === -1 ? [name] : [name.slice(0, dot), name.slice(dot + 1)]) {
       if (!value || typeof value !== "object" || !Object.hasOwn(value, key)) return undefined;
       value = (value as Record<string, unknown>)[key];
     }
