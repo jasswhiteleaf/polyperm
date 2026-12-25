@@ -199,7 +199,7 @@ export const CASES = [
     files: profile('[profiles.polyperm.network]\ndefault = "deny"\nallow = ["example.com", "*.github.com"]\ndeny = ["gist.github.com"]\n'),
     steps: ({ bash }) => [
       ...["https://a.example.com/", "https://gist.github.com/", "https://other.net/"].map((u) => ({ ...curl(bash, u), expect: "blocked", expectOutput: "response 403" })),
-      { ...bash("curl --noproxy '*' -sS -m 5 https://1.1.1.1 2>&1"), expect: "blocked", expectOutput: "Couldn't connect" },
+      { ...bash("curl --noproxy '*' -sS -m 5 https://1.1.1.1 2>&1"), expect: "blocked", expectOutput: "curl: (7)" },
     ],
   },
   {
