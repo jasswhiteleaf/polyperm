@@ -16,13 +16,13 @@ All three v1 targets have allow and deny rules for shell commands, but only some
 | --- | --- | --- | --- | --- | --- | --- |
 | [Claude Code](https://code.claude.com/docs/en/permissions) | `.claude/settings.json`, key `permissions` | `Bash(npm run *)` in `allow`, `ask`, `deny`; deny beats ask beats allow | `Read(path)` and `Edit(path)`, gitignore syntax, `//` for absolute | `WebFetch(domain:host)`, also feeds the sandbox domain list | `mcp__server__tool`, `mcp__server__*` | Only with the sandbox on. Docs say Bash rules match command text, so `/bin/rm` or `sh -c` slips past a deny |
 | [Codex](https://learn.chatgpt.com/docs/agent-configuration/rules) | `.codex/rules/*.rules` (Starlark `prefix_rule`) and `.codex/config.toml` | `prefix_rule(pattern=["git","push"], decision="forbidden")`; decisions `allow`, `prompt`, `forbidden`; strictest wins | Permission profiles (beta): `permissions.<name>.filesystem.<glob> = "read" / "write" / "deny"`, plus `sandbox_mode` | `permissions.<name>.network.domains.<host> = "allow" / "deny"`, enforced only with `features.network_proxy` on | `mcp_servers.<id>.enabled_tools` and `disabled_tools` | Yes for files and network, through the sandbox. Note: a rule's `allow` runs the command outside the sandbox |
-| [Grok Build](https://docs.grok.com/build/features/permissions) terminal | `.grok/config.toml` `[permission] rules`, `.grok/sandbox.toml` | `{ action = "deny", tool = "bash", pattern = "rm -rf *" }`; deny beats allow; no ask | Sandbox profile `deny = ["**/.env"]` | `restrict_network = true` (Linux only) | Tool filter `MCPTool` (naming not documented) | Yes on Linux (Landlock) and macOS (Seatbelt), when a sandbox profile is on |
+| [Grok Build](https://docs.grok.com/build/features/permissions) terminal | `.grok/config.toml` `[permission]`, `.grok/sandbox.toml` | `Bash(rm -rf *)` in `allow`, `ask`, `deny`; deny beats ask beats allow | `Read(path)` and `Edit(path)`, plus the sandbox profile's `deny = ["**/.env"]` | `WebFetch(domain:host)`, plus a host table in the sandbox profile | `MCPTool(server__tool)` | Yes on Linux (Landlock, bubblewrap) and macOS (Seatbelt), but only when the user starts `grok --sandbox <profile>`; a project can't switch it on |
 | [Grok Build](https://docs.grok.com/build/agents-window/reference/permissions) Agents Window | `.cursor/permissions.json` | `terminalAllowlist` only, no deny list | None | None | `mcpAllowlist` (`server:tool`) | No. Docs call it "best-effort convenience", not a security boundary |
 
 Four facts shape the design:
 
 1. **Cursor became Grok Build on Dec 1, 2026** ([The Next Web](https://thenextweb.com/news/grok-build-cursor-rename-spacexsi-agents-window)). Cursor's docs now redirect to Grok's. The Agents Window still reads `.cursor/permissions.json`, while the terminal tool uses `.grok/`. The target is `grok-build`, with `cursor` kept as an alias.
-2. **Project rules wait for trust.** Claude Code holds a project's allow rules until you accept its trust dialog, and Codex skips `.codex/` entirely in untrusted projects. Deny rules in Claude Code apply right away.
+2. **Project rules wait for trust.** Claude Code holds a project's allow rules until you accept its trust dialog, and Codex skips `.codex/` entirely in untrusted projects. Grok Build skips the project's rules, denies included, until the folder is trusted. Deny rules in Claude Code apply right away.
 3. **Codex rules are marked experimental**, and its permission profiles are beta. Expect format changes, so the Codex writer needs its own tests against a pinned Codex version.
 4. **Codex's `allow` is stronger than the others'.** It means "run outside the sandbox without asking", so the compiler maps a Polyperm allow to Codex `allow` only when you opt in.
 
@@ -112,20 +112,20 @@ Rules for the format:
 
 ## Compile mapping per agent
 
-Each Polyperm rule becomes the closest native rule, and every cell carries an enforcement level for the gap report. Cells marked "verify" rest on a docs gap and are the first thing to test in that agent's build week. Cells marked "Tested" were checked against the real agent; the Codex column was tested against Codex 0.177.4 on Dec 14, 2026, with details in [docs/agents/codex.md](agents/codex.md).
+Each Polyperm rule becomes the closest native rule, and every cell carries an enforcement level for the gap report. Cells marked "verify" rest on a docs gap and are the first thing to test in that agent's build week. Cells marked "Tested" were checked against the real agent; the Codex column was tested against Codex 0.177.4 on Dec 14, 2026, with details in [docs/agents/codex.md](agents/codex.md). The Grok Build terminal column was tested against Grok Build 1.0.116 on Dec 25, 2026, with details in [docs/agents/grok-build.md](agents/grok-build.md); the Agents Window column rests on the docs.
 
 | Polyperm rule | Claude Code | Codex | Grok Build terminal | Grok Build Agents Window |
 | --- | --- | --- | --- | --- |
-| `shell.allow` | `Bash(...)` in `allow`. Prompt-free, text match | No rule by default, since sandboxed commands already run. With `allow_runs_outside_sandbox`, `prefix_rule(decision="allow")` | `{ action = "allow", tool = "bash" }` | `terminalAllowlist`, as `npm:run*` |
-| `shell.ask` | `Bash(...)` in `ask` | `prefix_rule(decision="prompt")` | No ask: left out of allow, so the mode's default prompt applies. Gap: prompt-only | Left out of allowlist. Gap: prompt-only |
-| `shell.deny` | `Bash(...)` in `deny`. Gap: best-effort, text match only | `prefix_rule(decision="forbidden")`. Prefix patterns only; a `*` mid-pattern is not possible, and neither is a bare `sh`/`bash` (it would catch Codex's own `bash -lc`). Tested | `{ action = "deny", tool = "bash" }` | Not possible. Gap: none |
-| `files.read.deny` | `Read(path)` in `deny`, also blocks Edit and Write | Profile `filesystem."path" = "deny"`, plus `"glob/**"` for globs. Enforced by sandbox; best-effort while Codex may rerun outside it. Tested | Sandbox profile `deny = [...]`. Enforced by sandbox | Not possible |
-| `files.write.allow` | `Edit(path)` in `allow` | Already writable under `:workspace`; `"path" = "write"` on a read-only base. No globs | Workspace profile already allows writes; narrower allow is best-effort | Not possible |
-| `files.write.deny` | `Edit(path)` in `deny` | Profile `filesystem."path" = "read"`. A glob is not possible (Codex refuses `read` globs). Tested | Rule with tool `edit` (verify path syntax) | Not possible |
-| `network.allow` | `WebFetch(domain:...)` in `allow`, which also feeds the sandbox domain list | Profile `network.domains."host" = "allow"` plus `features.network_proxy`, which a project can set. Tested | Not documented. Gap: none | Not possible |
-| `network.deny: ["*"]` | Sandbox on with only the allowed domains. Not `WebFetch(domain:*)` in deny, because deny beats allow and would block everything | Proxy on with only the allowed hosts (not `network.mode`). Tested | `restrict_network = true`, Linux only | Not possible |
-| `mcp.<server>.allow` | `mcp__server__tool` in `allow` | Nothing. Filters break Codex for users without the server, so MCP rules need `agents.codex.mcp_tool_filters`. Tested | Tool `MCPTool` (verify naming) | `mcpAllowlist`, as `server:tool` |
-| `mcp.<server>.deny` | `mcp__server__tool` in `deny` | `disabled_tools`, exact names only, with the opt-in | Tool `MCPTool`, deny | Not possible |
+| `shell.allow` | `Bash(...)` in `allow`. Prompt-free, text match | No rule by default, since sandboxed commands already run. With `allow_runs_outside_sandbox`, `prefix_rule(decision="allow")` | `Bash(...)` in `allow`; an exact command as `Bash([g]it status)`, since a rule without a wildcard is a prefix. Tested | `terminalAllowlist`, as `npm run`. Left out when it could also run a denied or asked command (verify chain handling) |
+| `shell.ask` | `Bash(...)` in `ask` | `prefix_rule(decision="prompt")` | `Bash(...)` in `ask`, which asks even in always-approve mode. Tested | Left out of allowlist. Gap: prompt-only |
+| `shell.deny` | `Bash(...)` in `deny`. Gap: best-effort, text match only | `prefix_rule(decision="forbidden")`. Prefix patterns only; a `*` mid-pattern is not possible, and neither is a bare `sh`/`bash` (it would catch Codex's own `bash -lc`). Tested | `Bash(...)` in `deny`. Gap: best-effort, `eval` and scripts slip past. Tested | Not possible. Gap: none |
+| `files.read.deny` | `Read(path)` in `deny`, also blocks Edit and Write | Profile `filesystem."path" = "deny"`, plus `"glob/**"` for globs. Enforced by sandbox; best-effort while Codex may rerun outside it. Tested | `Read(path)` and `Edit(path)` in `deny`, plus sandbox profile `deny = [...]`. Best-effort, since only the user can switch the sandbox on. Tested | Not possible |
+| `files.write.allow` | `Edit(path)` in `allow` | Already writable under `:workspace`; `"path" = "write"` on a read-only base. No globs | `Edit(path)` in `allow`. Tested | Not possible |
+| `files.write.deny` | `Edit(path)` in `deny` | Profile `filesystem."path" = "read"`. A glob is not possible (Codex refuses `read` globs). Tested | `Edit(path)` in `deny`. The sandbox can't make a path inside the repository read-only. Tested | Not possible |
+| `network.allow` | `WebFetch(domain:...)` in `allow`, which also feeds the sandbox domain list | Profile `network.domains."host" = "allow"` plus `features.network_proxy`, which a project can set. Tested | `WebFetch(...)` in `allow`, plus the sandbox profile's host table. Tested | Not possible |
+| `network.deny: ["*"]` | Sandbox on with only the allowed domains. Not `WebFetch(domain:*)` in deny, because deny beats allow and would block everything | Proxy on with only the allowed hosts (not `network.mode`). Tested | Sandbox host table with `default = "deny"`, not a WebFetch rule. Tested | Not possible |
+| `mcp.<server>.allow` | `mcp__server__tool` in `allow` | Nothing. Filters break Codex for users without the server, so MCP rules need `agents.codex.mcp_tool_filters`. Tested | `MCPTool(server__tool)` in `allow`, wildcards included. Tested | `mcpAllowlist`, as `server:tool` |
+| `mcp.<server>.deny` | `mcp__server__tool` in `deny` | `disabled_tools`, exact names only, with the opt-in | `MCPTool(server__tool)` in `deny`. Tested | Not possible |
 | `why:` | Kept in `polyperm.lock.json` and explain only | `justification` on the rule | Explain only | Explain only |
 
 Files Polyperm writes, and how it avoids clobbering your settings:
@@ -164,13 +164,11 @@ Not fully enforced:
                                   for a real limit.
         Agents Window  not possible  The Agents Window has no deny list.
   ask   shell  git push *
-        Grok Build     prompt-only  No ask rule; the default prompt applies unless
-                                    someone runs in always-approve mode.
-  allow network registry.npmjs.org
-        Grok Build     not possible  Domain rules aren't documented; network is
-                                    either on or off (Linux only).
+        Agents Window  prompt-only  Left off the allowlist, so the Agents Window's
+                                    run mode decides whether to ask.
 
 Trust: Claude Code and Codex apply project allow rules only after you trust this folder.
+Grok Build applies none of the project's rules until you do.
 ```
 
 ### GitHub Action

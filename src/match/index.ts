@@ -82,6 +82,29 @@ export function toolMatches(pattern: string, tool: string): boolean {
   return re.test(tool);
 }
 
+/** Can any text match both patterns? Exact, for patterns whose only wildcard is `*` (any text). */
+export function globsIntersect(a: string, b: string): boolean {
+  const seen = new Set<number>();
+  const stack: [number, number][] = [[0, 0]];
+  while (stack.length) {
+    const [i, j] = stack.pop()!;
+    const id = i * (b.length + 1) + j;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    if (i === a.length && j === b.length) return true;
+    if (a[i] === "*") {
+      stack.push([i + 1, j]);
+      if (j < b.length) stack.push([i, j + 1]);
+    }
+    if (b[j] === "*") {
+      stack.push([i, j + 1]);
+      if (i < a.length) stack.push([i + 1, j]);
+    }
+    if (i < a.length && j < b.length && a[i] === b[j]) stack.push([i + 1, j + 1]);
+  }
+  return false;
+}
+
 /** A concrete example the pattern matches, used to test overlap between rules. */
 export function sampleFor(domain: "shell" | "path" | "host" | "tool", pattern: string): string {
   switch (domain) {

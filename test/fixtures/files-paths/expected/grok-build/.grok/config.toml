@@ -1,0 +1,44 @@
+# >>> polyperm rules (generated from polyperm.yaml; edit that file, not this block)
+[permission]
+deny = [
+  "Read(**/.env)",
+  "Read(**/.env/**)",
+  "Edit(**/.env)",
+  "Edit(**/.env/**)",
+  "Read(**/.env.*)",
+  "Read(**/.env.*/**)",
+  "Edit(**/.env.*)",
+  "Edit(**/.env.*/**)",
+  "Read(./secrets/**)",
+  "Edit(./secrets/**)",
+  "Read(**/*.pem)",
+  "Read(**/*.pem/**)",
+  "Edit(**/*.pem)",
+  "Edit(**/*.pem/**)",
+  "Read(~/.ssh/**)",
+  "Edit(~/.ssh/**)",
+  "Read(/etc/shadow)",
+  "Read(/etc/shadow/**)",
+  "Edit(/etc/shadow)",
+  "Edit(/etc/shadow/**)",
+  "Read(C:/Users/dev/.aws/credentials)",
+  "Read(C:/Users/dev/.aws/credentials/**)",
+  "Edit(C:/Users/dev/.aws/credentials)",
+  "Edit(C:/Users/dev/.aws/credentials/**)",
+  "Edit(./.github/workflows/**)",
+  "Edit(**/migrations/*.sql)",
+  "Edit(**/migrations/*.sql/**)",
+]
+ask = [
+  "Read(./config/production.json)",
+  "Read(./config/production.json/**)",
+  "Edit(**/package.json)",
+  "Edit(**/package.json/**)",
+]
+allow = [
+  "Edit(./src/**)",
+  "Edit(./tests/**)",
+  "Edit(./docs)",
+  "Edit(./docs/**)",
+]
+# <<< polyperm rules

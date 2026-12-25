@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { parse as parseJsonc, type ParseError } from "jsonc-parser";
 import { parse as parseToml } from "smol-toml";
 import { describe, expect, it } from "vitest";
 import { compile, writeFiles } from "../src/compile.js";
@@ -44,7 +45,12 @@ describe("golden fixtures", () => {
           golden(join(expected, f.path), text);
           // Round trip: generated TOML and JSON parse cleanly.
           if (f.path.endsWith(".toml")) expect(() => parseToml(text)).not.toThrow();
-          if (f.path.endsWith(".json")) expect(() => JSON.parse(text)).not.toThrow();
+          if (f.path.startsWith(".cursor/")) {
+            // Grok reads this one as JSON with comments.
+            const errors: ParseError[] = [];
+            parseJsonc(text, errors, { allowTrailingComma: true });
+            expect(errors).toEqual([]);
+          } else if (f.path.endsWith(".json")) expect(() => JSON.parse(text)).not.toThrow();
         }
         const report = {
           gaps: t.gaps,

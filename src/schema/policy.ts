@@ -108,6 +108,17 @@ export const CodexAgentOptions = z.strictObject({
 });
 export type CodexAgentOptions = z.infer<typeof CodexAgentOptions>;
 
+/** Grok Build escape hatches. See docs/agents/grok-build.md. */
+export const GrokAgentOptions = z.strictObject({
+  agents_window: z
+    .boolean()
+    .optional()
+    .describe(
+      "Set to false when nobody uses the Agents Window (the former Cursor editor). Polyperm then leaves .cursor/permissions.json alone and out of the report. The Agents Window has no deny rules, so with it on, --strict fails on every deny your team writes. Default: true.",
+    ),
+});
+export type GrokAgentOptions = z.infer<typeof GrokAgentOptions>;
+
 /**
  * OpenCode escape hatches. Checked against OpenCode 1.19.6 and 2.6.7 on
  * Dec 25, 2026. See docs/agents/opencode.md.
@@ -177,8 +188,8 @@ export const PolicyFile = z
       .strictObject({
         claude: ClaudeAgentOptions.optional(),
         codex: CodexAgentOptions.optional(),
-        "grok-build": z.record(z.string(), z.unknown()).optional(),
-        cursor: z.record(z.string(), z.unknown()).optional(),
+        "grok-build": GrokAgentOptions.optional(),
+        cursor: GrokAgentOptions.optional().describe("Alias for `grok-build`."),
         opencode: OpenCodeAgentOptions.optional(),
       })
       .optional()

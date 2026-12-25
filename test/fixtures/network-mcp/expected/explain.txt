@@ -1,83 +1,127 @@
-polyperm explain — 2 agents, 12 rules
+polyperm explain — 3 agents, 12 rules
 
-Claude Code    9 enforced · 3 best-effort · 1 prompt-only
-Codex          2 enforced · 7 best-effort · 1 prompt-only · 3 not possible
+Claude Code      9 enforced · 3 best-effort · 1 prompt-only
+Codex            2 enforced · 7 best-effort · 1 prompt-only · 3 not possible
+Grok Build       8 enforced · 5 best-effort
+Agents Window    3 best-effort · 2 prompt-only · 8 not possible
 
 Not fully enforced:
   deny  network pastebin.com   (No uploads to paste sites)
-        Claude Code  best-effort   Blocks WebFetch, and sandboxed commands through the
-                                   sandbox's denied list. Commands that run outside the
-                                   sandbox aren't covered.
-        Codex        best-effort   The network proxy blocks this host for sandboxed
-                                   commands. The proxy covers commands Codex runs;
-                                   Codex's hosted web search and MCP tools don't go
-                                   through it. Codex can ask you to rerun a blocked
-                                   command outside the sandbox, and the rule doesn't
-                                   apply there. Set agents.codex.sandbox_escalation:
-                                   false to make it a hard limit.
+        Claude Code    best-effort   Blocks WebFetch, and sandboxed commands through the
+                                     sandbox's denied list. Commands that run outside
+                                     the sandbox aren't covered.
+        Codex          best-effort   The network proxy blocks this host for sandboxed
+                                     commands. The proxy covers commands Codex runs;
+                                     Codex's hosted web search and MCP tools don't go
+                                     through it. Codex can ask you to rerun a blocked
+                                     command outside the sandbox, and the rule doesn't
+                                     apply there. Set agents.codex.sandbox_escalation:
+                                     false to make it a hard limit.
+        Grok Build     best-effort   Blocks Grok's web fetch. It covers the host's
+                                     subdomains too. Shell commands such as curl are
+                                     blocked only when you start Grok with `grok
+                                     --sandbox polyperm`; on macOS a program can ignore
+                                     that limit.
+        Agents Window  not possible  The Agents Window has no host rules in this file.
   deny  network *
-        Claude Code  prompt-only   A repository can't make Claude Code refuse unlisted
-                                   hosts: sandbox.network.strictAllowlist is honoured
-                                   only in user or managed settings. Unlisted hosts get
-                                   a prompt instead. Set unmatched: deny, or
-                                   strictAllowlist in your user settings, for a hard
-                                   block.
-        Codex        best-effort   With the network proxy on, sandboxed commands reach
-                                   only the allowed hosts. The proxy covers commands
-                                   Codex runs; Codex's hosted web search and MCP tools
-                                   don't go through it. Codex can ask you to rerun a
-                                   blocked command outside the sandbox, and the rule
-                                   doesn't apply there. Set
-                                   agents.codex.sandbox_escalation: false to make it a
-                                   hard limit.
+        Claude Code    prompt-only   A repository can't make Claude Code refuse unlisted
+                                     hosts: sandbox.network.strictAllowlist is honoured
+                                     only in user or managed settings. Unlisted hosts
+                                     get a prompt instead. Set unmatched: deny, or
+                                     strictAllowlist in your user settings, for a hard
+                                     block.
+        Codex          best-effort   With the network proxy on, sandboxed commands reach
+                                     only the allowed hosts. The proxy covers commands
+                                     Codex runs; Codex's hosted web search and MCP tools
+                                     don't go through it. Codex can ask you to rerun a
+                                     blocked command outside the sandbox, and the rule
+                                     doesn't apply there. Set
+                                     agents.codex.sandbox_escalation: false to make it a
+                                     hard limit.
+        Grok Build     best-effort   Grok asks before it fetches a host that isn't
+                                     allowed, or lets its classifier decide in
+                                     Auto-review mode, and its web search never asks.
+                                     Shell commands such as curl are limited only when
+                                     you start Grok with `grok --sandbox polyperm`,
+                                     which blocks unlisted hosts on Linux; on macOS a
+                                     program can ignore the limit.
+        Agents Window  not possible  The Agents Window has no host rules in this file.
   ask   network api.openai.com
-        Claude Code  best-effort   Prompts before WebFetch only. Shell commands reach
-                                   the host under the shell rules and the sandbox.
-        Codex        best-effort   Codex has no network prompt: the host stays off the
-                                   allow list, so the sandbox blocks it and Codex asks
-                                   before rerunning the command outside the sandbox. The
-                                   proxy covers commands Codex runs; Codex's hosted web
-                                   search and MCP tools don't go through it.
+        Claude Code    best-effort   Prompts before WebFetch only. Shell commands reach
+                                     the host under the shell rules and the sandbox.
+        Codex          best-effort   Codex has no network prompt: the host stays off the
+                                     allow list, so the sandbox blocks it and Codex asks
+                                     before rerunning the command outside the sandbox.
+                                     The proxy covers commands Codex runs; Codex's
+                                     hosted web search and MCP tools don't go through
+                                     it.
+        Grok Build     best-effort   Asks before Grok's web fetch, except in
+                                     always-approve mode. It covers the host's
+                                     subdomains too. Shell commands such as curl follow
+                                     the shell rules, and can't reach the host at all
+                                     with `grok --sandbox polyperm`.
+        Agents Window  not possible  The Agents Window has no host rules in this file.
   unmatched: ask
-        Claude Code  best-effort   Claude Code asks by default, but runs file reads in
-                                   the working directory and its built-in read-only
-                                   commands (ls, cat, grep, read-only git) without
-                                   asking.
-        Codex        best-effort   Codex runs commands no rule covers inside the sandbox
-                                   without asking. It asks only when a command needs
-                                   more than the sandbox allows.
+        Claude Code    best-effort   Claude Code asks by default, but runs file reads in
+                                     the working directory and its built-in read-only
+                                     commands (ls, cat, grep, read-only git) without
+                                     asking.
+        Codex          best-effort   Codex runs commands no rule covers inside the
+                                     sandbox without asking. It asks only when a command
+                                     needs more than the sandbox allows.
+        Grok Build     best-effort   Grok asks in Ask mode, but its terminal starts in
+                                     Auto-review mode, where a classifier approves what
+                                     it judges safe. Read-only commands never ask.
+        Agents Window  prompt-only   Each person's run mode decides. A repository can't
+                                     set it.
   deny  mcp     github: delete_*
-        Codex        not possible  Not written: Codex refuses to start if
-                                   .codex/config.toml filters an MCP server that has no
-                                   command or url there, and the server is usually
-                                   defined in each user's own config. Set
-                                   agents.codex.mcp_tool_filters: true once every user
-                                   has it.
+        Codex          not possible  Not written: Codex refuses to start if
+                                     .codex/config.toml filters an MCP server that has
+                                     no command or url there, and the server is usually
+                                     defined in each user's own config. Set
+                                     agents.codex.mcp_tool_filters: true once every user
+                                     has it.
+        Agents Window  not possible  The Agents Window has no deny list. This stays off
+                                     its allowlist, which is all Polyperm can do.
   deny  mcp     github: merge_*
-        Codex        not possible  Not written: Codex refuses to start if
-                                   .codex/config.toml filters an MCP server that has no
-                                   command or url there, and the server is usually
-                                   defined in each user's own config. Set
-                                   agents.codex.mcp_tool_filters: true once every user
-                                   has it.
+        Codex          not possible  Not written: Codex refuses to start if
+                                     .codex/config.toml filters an MCP server that has
+                                     no command or url there, and the server is usually
+                                     defined in each user's own config. Set
+                                     agents.codex.mcp_tool_filters: true once every user
+                                     has it.
+        Agents Window  not possible  The Agents Window has no deny list. This stays off
+                                     its allowlist, which is all Polyperm can do.
   ask   mcp     github: create_pull_request
-        Codex        prompt-only   Not written: Codex refuses to start if
-                                   .codex/config.toml filters an MCP server that has no
-                                   command or url there, and the server is usually
-                                   defined in each user's own config. Set
-                                   agents.codex.mcp_tool_filters: true once every user
-                                   has it.
+        Codex          prompt-only   Not written: Codex refuses to start if
+                                     .codex/config.toml filters an MCP server that has
+                                     no command or url there, and the server is usually
+                                     defined in each user's own config. Set
+                                     agents.codex.mcp_tool_filters: true once every user
+                                     has it.
+        Grok Build     best-effort   Always-approve mode skips this question.
+        Agents Window  prompt-only   Left off the allowlist, so the Agents Window's run
+                                     mode decides whether to ask.
   deny  mcp     my.server: *
-        Codex        not possible  Not written: Codex refuses to start if
-                                   .codex/config.toml filters an MCP server that has no
-                                   command or url there, and the server is usually
-                                   defined in each user's own config. Set
-                                   agents.codex.mcp_tool_filters: true once every user
-                                   has it.
+        Codex          not possible  Not written: Codex refuses to start if
+                                     .codex/config.toml filters an MCP server that has
+                                     no command or url there, and the server is usually
+                                     defined in each user's own config. Set
+                                     agents.codex.mcp_tool_filters: true once every user
+                                     has it.
+        Agents Window  not possible  The Agents Window has no deny list. This stays off
+                                     its allowlist, which is all Polyperm can do.
+  allow network registry.npmjs.org
+        Agents Window  not possible  The Agents Window has no host rules in this file.
+  allow network *.github.com
+        Agents Window  not possible  The Agents Window has no host rules in this file.
 
 Notes:
   - Claude Code reads .claude/settings.json from the folder it starts in. Start it from
     the repository root: started in a subfolder, none of these rules apply.
+  - Windows: Claude Code's sandbox runs on macOS, Linux and WSL2, not on native Windows.
+    There, the limits this report credits to the sandbox don't apply to shell commands.
+    Run Claude Code in WSL2 to get them.
   - Claude Code applies a project's allow rules only after you accept its trust dialog
     for this folder. Deny and ask rules apply right away.
   - Codex reads .codex/ only after you trust this project. Until then none of these
@@ -85,3 +129,14 @@ Notes:
   - If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with
     --sandbox, Codex uses that instead of the polyperm profile, and the file and network
     rules don't apply.
+  - Grok applies .grok/config.toml only after you trust this folder. Until then none of
+    these rules apply, deny rules included.
+  - A repository can't switch Grok's sandbox on. Start Grok from the repository root
+    with `grok --sandbox polyperm`; Linux needs bubblewrap installed, and Windows has no
+    sandbox.
+  - Grok also reads .claude/settings.json. The deny and ask rules are the same, but Grok
+    takes an exact allow there, such as Bash(git status), to cover longer commands that
+    start with it.
+  - In the Agents Window, a list in .cursor/permissions.json replaces the allowlist of
+    the same kind in your own editor settings. If nobody on the team uses the Agents
+    Window, set agents.grok-build.agents_window: false.

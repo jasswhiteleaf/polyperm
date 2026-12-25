@@ -1,4 +1,5 @@
 import { parse as parseToml } from "smol-toml";
+import { removeBlock } from "../blocks.js";
 import { type CodexCompileResult, type CodexFsEntry, PROFILE_NAME, renderPattern } from "./compile.js";
 
 /**
@@ -110,17 +111,6 @@ export interface CodexConfigMerge {
   blockers: string[];
 }
 
-function removeBlock(text: string, start: string, end: string): { text: string; error?: string } {
-  const lines = text.split("\n");
-  const s = lines.findIndex((l) => l.trim() === start);
-  if (s === -1) {
-    return lines.some((l) => l.trim() === end) ? { text, error: `"${end}" without its start marker` } : { text };
-  }
-  const e = lines.findIndex((l, i) => i > s && l.trim() === end);
-  if (e === -1) return { text, error: `"${start}" without its end marker` };
-  return { text: [...lines.slice(0, s), ...lines.slice(e + 1)].join("\n") };
-}
-
 type Table = Record<string, unknown>;
 const isTable = (v: unknown): v is Table => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -128,8 +118,8 @@ const isTable = (v: unknown): v is Table => !!v && typeof v === "object" && !Arr
 export function mergeCodexConfig(existing: string | undefined, result: CodexCompileResult, path: string): CodexConfigMerge {
   const blockers: string[] = [];
   let user = (existing ?? "").replace(/\r\n/g, "\n");
-  for (const [s, e] of [[HEAD_START, HEAD_END], [TAIL_START, TAIL_END]] as const) {
-    const r = removeBlock(user, s, e);
+  for (const [start, end] of [[HEAD_START, HEAD_END], [TAIL_START, TAIL_END]] as const) {
+    const r = removeBlock(user, { start, end });
     if (r.error) blockers.push(`${path} has a broken polyperm block: ${r.error}. Fix or remove it, then compile again.`);
     user = r.text;
   }

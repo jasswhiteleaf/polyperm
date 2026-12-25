@@ -1,0 +1,10 @@
+{
+    // Steers Auto-review. Not Polyperm's.
+    "autoRun": { "block_instructions": ["Never touch billing"] },
+    "terminalAllowlist": [
+        "npm test"
+    ],
+    "mcpAllowlist": [
+        "docs:search"
+    ], // replaced
+}

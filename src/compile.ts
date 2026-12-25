@@ -7,6 +7,9 @@ import { CLAUDE_SETTINGS_PATH, compileClaude } from "./targets/claude/compile.js
 import { mergeClaudeSettings } from "./targets/claude/write.js";
 import { CODEX_CONFIG_PATH, CODEX_RULES_PATH, compileCodex } from "./targets/codex/compile.js";
 import { checkRulesFile, mergeCodexConfig, renderRules } from "./targets/codex/write.js";
+import { compileGrok, GROK_CONFIG_PATH, GROK_SANDBOX_PATH } from "./targets/grok/compile.js";
+import { compileWindow, WINDOW_PATH, WINDOW_TARGET } from "./targets/grok/window.js";
+import { mergeGrokConfig, mergeGrokSandbox, mergeWindow } from "./targets/grok/write.js";
 import { planOpenCode } from "./targets/opencode/write.js";
 
 export interface OutputFile {
@@ -104,6 +107,36 @@ export function compile(opts: CompileOptions = {}): CompileResult {
       gaps.push(...result.gaps);
       notes.push(...result.notes);
       byTarget.push({ target, gaps: result.gaps, notes: result.notes });
+    } else if (target === "grok-build") {
+      const put = (owner: string, path: string, existing: string | undefined, merged: { text: string | undefined; blockers: string[] }) => {
+        blockers.push(...merged.blockers);
+        if (merged.text !== undefined) files.push({ target: owner, path, text: merged.text, unchanged: existing === merged.text });
+      };
+      const report = (owner: string, r: { gaps: Gap[]; notes: string[] }) => {
+        gaps.push(...r.gaps);
+        notes.push(...r.notes);
+        byTarget.push({ target: owner, gaps: r.gaps, notes: r.notes });
+      };
+      const result = compileGrok(policy);
+      const config = read(GROK_CONFIG_PATH);
+      const sandbox = read(GROK_SANDBOX_PATH);
+      put(target, GROK_CONFIG_PATH, config, mergeGrokConfig(config, result));
+      put(target, GROK_SANDBOX_PATH, sandbox, mergeGrokSandbox(sandbox, result));
+      report(target, result);
+      // The Agents Window is a second surface of the same agent, with its own
+      // file and far weaker rules, so it gets its own lines in the report.
+      if (policy.agents["grok-build"]?.agents_window !== false) {
+        const win = compileWindow(policy);
+        const existing = read(WINDOW_PATH);
+        const merged = mergeWindow(existing, win);
+        if (merged.droppedAllows.length) {
+          notes.push(
+            `Removing ${merged.droppedAllows.length} hand-written allowlist entr${merged.droppedAllows.length > 1 ? "ies" : "y"} from ${WINDOW_PATH} that polyperm.yaml doesn't have: ${merged.droppedAllows.join(", ")}`,
+          );
+        }
+        put(WINDOW_TARGET, WINDOW_PATH, existing, merged);
+        report(WINDOW_TARGET, win);
+      }
     } else if (target === "opencode") {
       const { result, path, text, unchanged, blockers: found } = planOpenCode(root, policy, opts.force);
       blockers.push(...found);
@@ -138,7 +171,7 @@ export function compile(opts: CompileOptions = {}): CompileResult {
           });
           continue;
         }
-        blockers.push(`--strict: deny "${g.rule.pattern}" (${g.rule.domain}) can't be enforced at all in ${g.target}`);
+        blockers.push(`--strict: deny "${g.rule.pattern}" (${g.rule.domain}) can't be enforced at all in ${g.target}${g.target === WINDOW_TARGET ? ", which has no deny rules. If nobody uses it, set agents.grok-build.agents_window: false" : ""}`);
       }
     }
   }

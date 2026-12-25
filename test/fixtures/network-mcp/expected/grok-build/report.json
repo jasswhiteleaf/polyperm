@@ -1,0 +1,191 @@
+{
+  "gaps": [
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "pastebin.com",
+        "source": "polyperm.yaml",
+        "why": "No uploads to paste sites"
+      },
+      "level": "best-effort",
+      "native": [
+        "WebFetch(domain:pastebin.com)",
+        "sandbox network deny \"pastebin.com\""
+      ],
+      "reason": "Blocks Grok's web fetch. It covers the host's subdomains too. Shell commands such as curl are blocked only when you start Grok with `grok --sandbox polyperm`; on macOS a program can ignore that limit."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "sandbox network default \"deny\""
+      ],
+      "reason": "Grok asks before it fetches a host that isn't allowed, or lets its classifier decide in Auto-review mode, and its web search never asks. Shell commands such as curl are limited only when you start Grok with `grok --sandbox polyperm`, which blocks unlisted hosts on Linux; on macOS a program can ignore the limit."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "network",
+        "action": "ask",
+        "pattern": "api.openai.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "WebFetch(domain:api.openai.com)",
+        "sandbox network deny \"api.openai.com\""
+      ],
+      "reason": "Asks before Grok's web fetch, except in always-approve mode. It covers the host's subdomains too. Shell commands such as curl follow the shell rules, and can't reach the host at all with `grok --sandbox polyperm`."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "registry.npmjs.org",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(https://registry.npmjs.org/*)",
+        "sandbox network allow \"registry.npmjs.org\""
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "*.github.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(domain:github.com)",
+        "sandbox network allow \"*.github.com\""
+      ],
+      "reason": "This also allows github.com itself."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "delete_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "MCPTool(github__delete_*)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "merge_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "MCPTool(github__merge_*)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "mcp",
+        "action": "ask",
+        "pattern": "create_pull_request",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "best-effort",
+      "native": [
+        "MCPTool([g]ithub__create_pull_request)"
+      ],
+      "reason": "Always-approve mode skips this question."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "get_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "MCPTool(github__get_*)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "list_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "MCPTool(github__list_*)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "search_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "MCPTool(github__search_*)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml",
+        "server": "my.server"
+      },
+      "level": "enforced",
+      "native": [
+        "MCPTool(my.server__*)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "setting": "unmatched: ask",
+      "native": [],
+      "level": "best-effort",
+      "reason": "Grok asks in Ask mode, but its terminal starts in Auto-review mode, where a classifier approves what it judges safe. Read-only commands never ask."
+    }
+  ],
+  "notes": [
+    "Grok applies .grok/config.toml only after you trust this folder. Until then none of these rules apply, deny rules included.",
+    "A repository can't switch Grok's sandbox on. Start Grok from the repository root with `grok --sandbox polyperm`; Linux needs bubblewrap installed, and Windows has no sandbox.",
+    "Grok also reads .claude/settings.json. The deny and ask rules are the same, but Grok takes an exact allow there, such as Bash(git status), to cover longer commands that start with it."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

@@ -1,0 +1,656 @@
+{
+  "gaps": [
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "rm -rf *",
+        "source": "polyperm:safe-default",
+        "why": "Use git clean, or delete files one by one"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(rm -rf *)",
+        "Bash([r]m -rf)"
+      ],
+      "reason": "Grok checks every command in a chain or pipe, and looks through sudo, env, xargs and bash -c, but it matches text: eval \"rm -rf\", a script file that runs it, or the same flags in another order wouldn't match."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "sudo *",
+        "source": "polyperm:safe-default",
+        "why": "Agents shouldn't need root"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(sudo *)",
+        "Bash([s]udo)"
+      ],
+      "reason": "Grok checks every command in a chain or pipe, and looks through sudo, env, xargs and bash -c, but it matches text: eval \"sudo\", a script file that runs it, or the same flags in another order wouldn't match."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "sh *",
+        "source": "polyperm:safe-default",
+        "why": "Blocks piping a download into a shell (curl ... | sh)"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(sh *)",
+        "Bash([s]h)"
+      ],
+      "reason": "Grok checks every command in a chain or pipe, and looks through sudo, env, xargs and bash -c, but it matches text: eval \"sh\", a script file that runs it, or the same flags in another order wouldn't match."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "bash *",
+        "source": "polyperm:safe-default",
+        "why": "Blocks piping a download into a shell (curl ... | bash)"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(bash *)",
+        "Bash([b]ash)"
+      ],
+      "reason": "Grok checks every command in a chain or pipe, and looks through sudo, env, xargs and bash -c, but it matches text: eval \"bash\", a script file that runs it, or the same flags in another order wouldn't match."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "zsh *",
+        "source": "polyperm:safe-default",
+        "why": "Blocks piping a download into a shell (curl ... | zsh)"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(zsh *)",
+        "Bash([z]sh)"
+      ],
+      "reason": "Grok checks every command in a chain or pipe, and looks through sudo, env, xargs and bash -c, but it matches text: eval \"zsh\", a script file that runs it, or the same flags in another order wouldn't match."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "ask",
+        "pattern": "git push *",
+        "source": "polyperm:safe-default",
+        "why": "Pushes leave your machine"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(git push *)",
+        "Bash([g]it push)"
+      ],
+      "reason": "Grok asks even in always-approve mode, but it matches text: eval \"git push\", a script file that runs it, or the same flags in another order wouldn't trigger this question."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env",
+        "source": "polyperm:safe-default",
+        "why": "Holds secrets"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(**/.env)",
+        "Read(**/.env/**)",
+        "Edit(**/.env)",
+        "Edit(**/.env/**)",
+        "sandbox deny \"**/.env\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too. On Linux, a matching file created later in the session isn't covered."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env.*",
+        "source": "polyperm:safe-default",
+        "why": "Holds secrets"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(**/.env.*)",
+        "Read(**/.env.*/**)",
+        "Edit(**/.env.*)",
+        "Edit(**/.env.*/**)",
+        "sandbox deny \"**/.env.*\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too. On Linux, a matching file created later in the session isn't covered."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "**/*.pem",
+        "source": "polyperm:safe-default",
+        "why": "Private keys"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(**/*.pem)",
+        "Read(**/*.pem/**)",
+        "Edit(**/*.pem)",
+        "Edit(**/*.pem/**)",
+        "sandbox deny \"**/*.pem\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too. On Linux, a matching file created later in the session isn't covered."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "**/*.key",
+        "source": "polyperm:safe-default",
+        "why": "Private keys"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(**/*.key)",
+        "Read(**/*.key/**)",
+        "Edit(**/*.key)",
+        "Edit(**/*.key/**)",
+        "sandbox deny \"**/*.key\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too. On Linux, a matching file created later in the session isn't covered."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "~/.ssh/**",
+        "source": "polyperm:safe-default",
+        "why": "SSH keys"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(~/.ssh/**)",
+        "Edit(~/.ssh/**)",
+        "sandbox deny \"~/.ssh/\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "~/.aws/**",
+        "source": "polyperm:safe-default",
+        "why": "Cloud credentials"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(~/.aws/**)",
+        "Edit(~/.aws/**)",
+        "sandbox deny \"~/.aws/\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "network",
+        "action": "ask",
+        "pattern": "*",
+        "source": "polyperm:safe-default"
+      },
+      "level": "prompt-only",
+      "native": [
+        "sandbox network default \"deny\""
+      ],
+      "reason": "Grok asks before it fetches a host that isn't allowed, or lets its classifier decide in Auto-review mode, and its web search never asks. Shell commands such as curl follow the shell rules. With `grok --sandbox polyperm` they can't reach unlisted hosts at all, since a sandbox can't ask."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm run *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(npm run *)",
+        "Bash([n]pm run)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm test *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(npm test *)",
+        "Bash([n]pm test)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm ci",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash([n]pm ci)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "pnpm run *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(pnpm run *)",
+        "Bash([p]npm run)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "pnpm test *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(pnpm test *)",
+        "Bash([p]npm test)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "yarn run *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(yarn run *)",
+        "Bash([y]arn run)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "yarn test *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(yarn test *)",
+        "Bash([y]arn test)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git status *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(git status *)",
+        "Bash([g]it status)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git diff *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(git diff *)",
+        "Bash([g]it diff)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git log *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(git log *)",
+        "Bash([g]it log)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git show *",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(git show *)",
+        "Bash([g]it show)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "src/**",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(./src/**)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "app/**",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(./app/**)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "tests/**",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(./tests/**)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "test/**",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(./test/**)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "registry.npmjs.org",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(https://registry.npmjs.org/*)",
+        "sandbox network allow \"registry.npmjs.org\""
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "registry.yarnpkg.com",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(https://registry.yarnpkg.com/*)",
+        "sandbox network allow \"registry.yarnpkg.com\""
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "github.com",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(https://github.com/*)",
+        "sandbox network allow \"github.com\""
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "*.github.com",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(domain:github.com)",
+        "sandbox network allow \"*.github.com\""
+      ],
+      "reason": "This also allows github.com itself."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "*.githubusercontent.com",
+        "source": "polyperm:node-web"
+      },
+      "level": "enforced",
+      "native": [
+        "WebFetch(domain:githubusercontent.com)",
+        "sandbox network allow \"*.githubusercontent.com\""
+      ],
+      "reason": "This also allows githubusercontent.com itself."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git status",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash([g]it status)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "secrets/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Read(./secrets/**)",
+        "Edit(./secrets/**)",
+        "sandbox deny \"secrets/\""
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Start Grok with `grok --sandbox polyperm` to block those at the OS level too."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": ".github/workflows/**",
+        "source": "polyperm.yaml",
+        "why": "CI changes go through review"
+      },
+      "level": "best-effort",
+      "native": [
+        "Edit(./.github/workflows/**)"
+      ],
+      "reason": "Applies to Grok's file tools and to shell commands that name the file (cat, sed, cp). A script that opens the file itself, or a search such as \"grep -r\" in always-approve mode, isn't stopped. Grok's sandbox can't make a path inside the repository read-only, so it doesn't close this gap."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "docs/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Edit(./docs/**)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "sandbox network default \"deny\""
+      ],
+      "reason": "Grok asks before it fetches a host that isn't allowed, or lets its classifier decide in Auto-review mode, and its web search never asks. Shell commands such as curl are limited only when you start Grok with `grok --sandbox polyperm`, which blocks unlisted hosts on Linux; on macOS a program can ignore the limit."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "delete_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "MCPTool(github__delete_*)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "merge_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "MCPTool(github__merge_*)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "get_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "MCPTool(github__get_*)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "list_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "MCPTool(github__list_*)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "search_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "MCPTool(github__search_*)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "setting": "unmatched: ask",
+      "native": [],
+      "level": "best-effort",
+      "reason": "Grok asks in Ask mode, but its terminal starts in Auto-review mode, where a classifier approves what it judges safe. Read-only commands never ask."
+    }
+  ],
+  "notes": [
+    "Grok applies .grok/config.toml only after you trust this folder. Until then none of these rules apply, deny rules included.",
+    "A repository can't switch Grok's sandbox on. Start Grok from the repository root with `grok --sandbox polyperm`; Linux needs bubblewrap installed, and Windows has no sandbox.",
+    "Grok also reads .claude/settings.json. The deny and ask rules are the same, but Grok takes an exact allow there, such as Bash(git status), to cover longer commands that start with it."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}
