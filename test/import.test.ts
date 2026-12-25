@@ -39,6 +39,8 @@ describe("import --from claude", () => {
     expect(imported.skipped).toEqual([]);
     expect(imported.changed).toEqual([]);
     expect(result.blockers).toEqual([]);
+    // compile adds the PowerShell deny; everything else comes back as it was.
+    before.deny.push("PowerShell");
     for (const k of ["allow", "ask", "deny"] as const) expect(sorted(perms[k])).toEqual(sorted(before[k]));
     expect(perms.defaultMode).toBe("acceptEdits");
     expect(perms.additionalDirectories).toEqual(["../shared"]);
@@ -74,7 +76,7 @@ describe("import --from claude", () => {
     expect(result.blockers).toEqual([]);
     expect(perms.allow).toEqual(["Bash(ls *)", "mcp__github__*"]);
     // The bare Edit stays: Edit(**) covers the project only, Edit covers every file.
-    expect(sorted(perms.deny)).toEqual(sorted(["Bash(*)", "Read(/secrets/**)", "Edit(/secrets/**)", "Read(/config/keys.json)", "Edit(/config/keys.json)", "Edit(**)", "Edit"]));
+    expect(sorted(perms.deny)).toEqual(sorted(["Bash(*)", "Read(/secrets/**)", "Edit(/secrets/**)", "Read(/config/keys.json)", "Edit(/config/keys.json)", "Edit(**)", "Edit", "PowerShell"]));
     writeFiles(root, result);
     expect(compile({ root }).files.every((f) => f.unchanged)).toBe(true);
   });
@@ -123,13 +125,27 @@ describe("import --from claude", () => {
     expect(perms.ask).toEqual(["Glob"]);
   });
 
+  it("says that compile turns PowerShell off, and takes back a deny an earlier compile wrote", () => {
+    const deny = ["Bash(sudo *)", "PowerShell"];
+    const again = roundTrip(repoWith({ permissions: { deny } }));
+    expect(again.imported).toMatchObject({ imported: 2, skipped: [], notes: [] });
+    expect(again.perms.deny).toEqual(deny);
+    const own = roundTrip(repoWith({ permissions: { allow: ["PowerShell(git status *)"], deny: ["Bash(sudo *)"] } }));
+    expect(own.imported.skipped.map((s) => s.rule)).toEqual(["PowerShell(git status *)"]);
+    expect(own.imported.notes.join("\n")).toMatch(/suggest you use it.*allowPowerShell/);
+    // With no shell deny or ask, a PowerShell deny is the file's own, and stays.
+    const alone = roundTrip(repoWith({ permissions: { deny: ["PowerShell"] } }));
+    expect(alone.imported.skipped.map((s) => s.rule)).toEqual(["PowerShell"]);
+    expect(alone.perms.deny).toEqual(["PowerShell"]);
+  });
+
   it("lists what it couldn't import, and compile keeps those restrictions in the settings file", () => {
     const root = repoWith({ permissions: { allow: ["Write(docs/**)"], ask: ["WebSearch"], deny: ["Agent(Explore)", "Bash(sudo *)"] } });
     const { imported, result, perms } = roundTrip(root);
     expect(imported.imported).toBe(1);
     expect(imported.skipped.map((s) => `${s.action} ${s.rule}`)).toEqual(["deny Agent(Explore)", "ask WebSearch", "allow Write(docs/**)"]);
     expect(imported.yaml).toContain("#   deny: Agent(Explore)");
-    expect(perms.deny).toEqual(["Bash(sudo *)", "Agent(Explore)"]);
+    expect(perms.deny).toEqual(["Bash(sudo *)", "PowerShell", "Agent(Explore)"]);
     expect(perms.ask).toEqual(["WebSearch"]);
     expect(perms.allow).toEqual([]);
     expect(result.blockers).toEqual([]);

@@ -10,6 +10,7 @@ Checked against Claude Code's [permissions](https://code.claude.com/docs/en/perm
 | --- | --- | --- |
 | `shell.allow` | `Bash(...)` in `allow` | enforced |
 | `shell.ask` | `Bash(...)` in `ask` | best-effort: `eval "..."` or a script file slips past |
+| `shell.deny` or `shell.ask` | `PowerShell` in `deny`, unless `agents.claude.allowPowerShell` | enforced: turns the tool off |
 | `shell.deny` | `Bash(...)` in `deny` | best-effort: `eval "..."` or a script file slips past |
 | `files.read.allow` / `ask` | `Read(path)` | enforced / best-effort |
 | `files.read.deny` | `Read(path)` and `Edit(path)` in `deny` | best-effort: a script or `grep -r` can still read it |
@@ -34,20 +35,30 @@ Checked against Claude Code's [permissions](https://code.claude.com/docs/en/perm
 6. **Pipelines.** Claude Code matches each part of a compound command on its own, so a rule like `curl * | sh` never matches. The presets deny `sh *`, `bash *` and `zsh *` instead. A bare `sh` rule catches `curl ... | sh` but not `curl ... | sh -s -- -y`, the usual installer form, nor `sh -c '...'`.
 7. **`Edit(*)` doesn't stop Write.** A bare `*` acts as a whole-tool rule: `Edit(*)` in `deny` removes the Edit tool, but the Write tool can still create and overwrite files. Polyperm writes the path `*` as `**`, which blocks both.
 8. **Start from the repository root.** Claude Code reads `.claude/settings.json` from the folder it starts in. Started in a subfolder, it didn't load the root's file, so none of the rules applied. `compile` prints a note saying so.
-9. **Shell rules don't cover the PowerShell tool.** On Windows, Claude Code can run commands with a separate PowerShell tool that has [its own rules](https://code.claude.com/docs/en/permissions.md#powershell). Polyperm writes `Bash(...)` rules only, so where PowerShell is on, no shell deny or ask rule applies to it. See [Windows](#windows).
+9. **Shell rules don't cover the PowerShell tool.** On Windows, Claude Code can run commands with a separate PowerShell tool that has [its own rules](https://code.claude.com/docs/en/permissions.md#powershell). So when a policy has a shell deny or ask rule, Polyperm also denies the whole `PowerShell` tool. See [Windows](#windows).
 
 ## Windows
 
 Checked against Claude Code's [tools](https://code.claude.com/docs/en/tools-reference.md#powershell-tool) and [sandboxing](https://code.claude.com/docs/en/sandboxing) docs on Dec 25, 2026. Not yet tested on a Windows machine.
 
-| Setup | PowerShell tool | Your shell deny and ask rules |
+| Setup | What Claude runs commands with | Your shell deny and ask rules |
 | --- | --- | --- |
-| Git Bash installed, policy has a shell deny rule | Off: Claude Code turns it off because of the deny rule | Apply, as Claude uses Bash |
-| Git Bash installed, no shell deny rule | On by default for claude.ai and Console accounts | Ask rules apply to Bash only |
-| Git Bash installed, and `CLAUDE_CODE_USE_POWERSHELL_TOOL=1` or a `PowerShell(...)` rule | On | Apply to Bash only |
-| No Git Bash | On, and the only shell | **Don't apply** |
+| Git Bash installed | Bash | Apply |
+| No Git Bash | Nothing: PowerShell is off, and there is no Bash | Nothing to apply to |
+| `allowPowerShell: true`, no Git Bash | PowerShell | **Don't apply** |
+| `allowPowerShell: true`, Git Bash installed | Bash. PowerShell too, if the policy has no shell deny rule, or if `CLAUDE_CODE_USE_POWERSHELL_TOOL=1` or a `PowerShell(...)` rule keeps it on | Apply to Bash only |
 
-Where the rules don't apply, a command gets Claude Code's usual prompt, or runs if PowerShell is allowed. `Read(...)` denies still catch PowerShell commands that name the file, such as `Get-Content .env`.
+Without Git Bash, install [Git for Windows](https://git-scm.com/downloads/win) so that Claude has a shell your rules cover. To keep PowerShell anyway:
+
+```yaml
+agents:
+  claude:
+    allowPowerShell: true
+```
+
+A denied command then gets Claude Code's usual prompt in PowerShell, or runs if PowerShell is allowed. `Read(...)` denies still catch PowerShell commands that name the file, such as `Get-Content .env`. `compile` also removes a bare `PowerShell` deny from the settings file when this is set.
+
+Polyperm doesn't write scoped rules such as `PowerShell(git tag *)`: they cover one spelling of a command, and any scoped rule keeps PowerShell on beside Git Bash, where Claude Code would otherwise turn it off.
 
 The sandbox doesn't run on native Windows, only in WSL2. So `network.deny: ["*"]` has no sandbox behind it there.
 
@@ -129,6 +140,6 @@ Run `node scripts/verify-claude-code/verify.mjs` to repeat these checks. It star
 
 `MultiEdit` is no longer a tool in 2.1.353, so a `MultiEdit` rule matches nothing. The `allow` cases need a trusted folder, so the script marks the test folder as trusted in its throwaway home.
 
-**PowerShell tool, Dec 25, 2026, Claude Code 2.1.358 on Linux with PowerShell 7.6.** With `Bash(git tag *)` in `deny` and `Bash(git push *)` in `ask`, both commands were stopped in Bash and ran in the PowerShell tool once it was allowed. `Read(.env)` in `deny` blocked `Get-Content .env` there.
+**PowerShell tool, Dec 25, 2026, Claude Code 2.1.358 on Linux with PowerShell 7.6.** With `Bash(git tag *)` in `deny` and `Bash(git push *)` in `ask`, both commands were stopped in Bash and ran in the PowerShell tool once it was allowed. `Read(.env)` in `deny` blocked `Get-Content .env` there. A bare `PowerShell` in `deny` switched the tool off, even with `CLAUDE_CODE_USE_POWERSHELL_TOOL=1` and a `PowerShell(git *)` allow rule, and Bash kept working.
 
 Not yet tested: interactive mode, macOS (Seatbelt rather than bubblewrap), and Windows.

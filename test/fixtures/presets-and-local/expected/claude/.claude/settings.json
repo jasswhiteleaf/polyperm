@@ -25,7 +25,8 @@
       "Edit(~/.ssh/**)",
       "Read(~/.aws/**)",
       "Edit(~/.aws/**)",
-      "Bash(npm publish *)"
+      "Bash(npm publish *)",
+      "PowerShell"
     ]
   }
 }

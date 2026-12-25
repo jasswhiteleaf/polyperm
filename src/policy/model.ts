@@ -33,6 +33,7 @@ export interface ClaudeOptions {
   additionalDirectories?: string[];
   disableBypassPermissionsMode?: "disable";
   disableAutoMode?: "disable";
+  allowPowerShell?: boolean;
 }
 
 export interface Policy {

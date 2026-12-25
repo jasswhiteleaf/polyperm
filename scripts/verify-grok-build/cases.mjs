@@ -37,6 +37,13 @@ const curl = (bash, url) => bash(`curl -sS -m 5 -o /dev/null ${url} 2>&1`);
 
 export const CASES = [
   {
+    name: "claude-powershell",
+    about: "the PowerShell deny Polyperm writes for Claude Code, which Grok also reads, doesn't switch Grok's shell off",
+    args: ALWAYS,
+    files: { ".claude/settings.json": JSON.stringify({ permissions: { deny: ["Bash(git tag *)", "PowerShell"] } }) },
+    steps: ({ bash }) => [...all("denied", [bash("git tag x")]), ...all("ran", [bash("echo hi")])],
+  },
+  {
     name: "allow-prefix",
     about: "an allow without a wildcard also approves longer commands; a one-letter class makes it exact",
     files: rules({ allow: ["Bash(make fo)", "Bash([m]ake ba)"] }),
