@@ -50,7 +50,7 @@ function lists<T extends z.ZodType>(rule: T) {
 export const Action = z.enum(["allow", "ask", "deny"]);
 export type Action = z.infer<typeof Action>;
 
-export const TargetName = z.enum(["claude", "codex", "grok-build", "cursor"]);
+export const TargetName = z.enum(["claude", "codex", "grok-build", "cursor", "opencode"]);
 export type TargetName = z.infer<typeof TargetName>;
 
 export const ClaudeDefaultMode = z.enum([
@@ -125,6 +125,20 @@ export const GrokAgentOptions = z.strictObject({
 });
 export type GrokAgentOptions = z.infer<typeof GrokAgentOptions>;
 
+/**
+ * OpenCode escape hatches. Checked against OpenCode 1.19.6 and 2.6.7 on
+ * Dec 25, 2026. See docs/agents/opencode.md.
+ */
+export const OpenCodeAgentOptions = z.strictObject({
+  webfetch_hosts: z
+    .boolean()
+    .optional()
+    .describe(
+      "Write network rules host by host for OpenCode's webfetch tool. Needs OpenCode 2 for everyone: OpenCode 1 refuses to start with it. Off by default, so webfetch gets one setting for every host.",
+    ),
+});
+export type OpenCodeAgentOptions = z.infer<typeof OpenCodeAgentOptions>;
+
 const Sections = {
   shell: lists(ShellRule).optional().describe("Shell commands the agent runs."),
   files: z
@@ -182,6 +196,7 @@ export const PolicyFile = z
         codex: CodexAgentOptions.optional(),
         "grok-build": GrokAgentOptions.optional(),
         cursor: GrokAgentOptions.optional().describe("Alias for `grok-build`."),
+        opencode: OpenCodeAgentOptions.optional(),
       })
       .optional()
       .describe("Per-agent escape hatches, passed through as-is."),

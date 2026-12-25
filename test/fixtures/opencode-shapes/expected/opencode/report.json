@@ -1,0 +1,655 @@
+{
+  "gaps": [
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "rm -rf *",
+        "source": "polyperm:safe-default",
+        "why": "Use git clean, or delete files one by one"
+      },
+      "level": "best-effort",
+      "native": [
+        "bash[\"rm -rf *\"] = \"deny\"",
+        "bash[\"*/rm -rf *\"] = \"deny\""
+      ],
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env rm -rf\", bash -c \"rm -rf\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "sudo *",
+        "source": "polyperm:safe-default",
+        "why": "Agents shouldn't need root"
+      },
+      "level": "best-effort",
+      "native": [
+        "bash[\"sudo *\"] = \"deny\"",
+        "bash[\"*/sudo *\"] = \"deny\""
+      ],
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env sudo\", bash -c \"sudo\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "sh *",
+        "source": "polyperm:safe-default",
+        "why": "Blocks piping a download into a shell (curl ... | sh)"
+      },
+      "level": "best-effort",
+      "native": [
+        "bash[\"sh *\"] = \"deny\"",
+        "bash[\"*/sh *\"] = \"deny\""
+      ],
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env sh\", bash -c \"sh\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "bash *",
+        "source": "polyperm:safe-default",
+        "why": "Blocks piping a download into a shell (curl ... | bash)"
+      },
+      "level": "best-effort",
+      "native": [
+        "bash[\"bash *\"] = \"deny\"",
+        "bash[\"*/bash *\"] = \"deny\""
+      ],
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env bash\", bash -c \"bash\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "zsh *",
+        "source": "polyperm:safe-default",
+        "why": "Blocks piping a download into a shell (curl ... | zsh)"
+      },
+      "level": "best-effort",
+      "native": [
+        "bash[\"zsh *\"] = \"deny\"",
+        "bash[\"*/zsh *\"] = \"deny\""
+      ],
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env zsh\", bash -c \"zsh\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "ask",
+        "pattern": "git push *",
+        "source": "polyperm:safe-default",
+        "why": "Pushes leave your machine"
+      },
+      "level": "best-effort",
+      "native": [
+        "bash[\"git push *\"] = \"ask\"",
+        "bash[\"*/git push *\"] = \"ask\""
+      ],
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env git push\", bash -c \"git push\" or a script file that runs it wouldn't trigger this prompt. OpenCode has no sandbox to fall back on."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env",
+        "source": "polyperm:safe-default",
+        "why": "Holds secrets"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\".env\"] = \"deny\"",
+        "read[\"*/.env\"] = \"deny\"",
+        "read[\".env/*\"] = \"deny\"",
+        "read[\"*/.env/*\"] = \"deny\"",
+        "edit[\".env\"] = \"deny\"",
+        "edit[\"*/.env\"] = \"deny\"",
+        "edit[\".env/*\"] = \"deny\"",
+        "edit[\"*/.env/*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env.*",
+        "source": "polyperm:safe-default",
+        "why": "Holds secrets"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\".env.*\"] = \"deny\"",
+        "read[\"*/.env.*\"] = \"deny\"",
+        "edit[\".env.*\"] = \"deny\"",
+        "edit[\"*/.env.*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "**/*.pem",
+        "source": "polyperm:safe-default",
+        "why": "Private keys"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\"*.pem\"] = \"deny\"",
+        "read[\"*.pem/*\"] = \"deny\"",
+        "edit[\"*.pem\"] = \"deny\"",
+        "edit[\"*.pem/*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "**/*.key",
+        "source": "polyperm:safe-default",
+        "why": "Private keys"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\"*.key\"] = \"deny\"",
+        "read[\"*.key/*\"] = \"deny\"",
+        "edit[\"*.key\"] = \"deny\"",
+        "edit[\"*.key/*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "~/.ssh/**",
+        "source": "polyperm:safe-default",
+        "why": "SSH keys"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\"~/.ssh/*\"] = \"deny\"",
+        "read[\"../*.ssh/*\"] = \"deny\"",
+        "edit[\"~/.ssh/*\"] = \"deny\"",
+        "edit[\"../*.ssh/*\"] = \"deny\"",
+        "external_directory[\"~/.ssh/*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "~/.aws/**",
+        "source": "polyperm:safe-default",
+        "why": "Cloud credentials"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\"~/.aws/*\"] = \"deny\"",
+        "read[\"../*.aws/*\"] = \"deny\"",
+        "edit[\"~/.aws/*\"] = \"deny\"",
+        "edit[\"../*.aws/*\"] = \"deny\"",
+        "external_directory[\"~/.aws/*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "network",
+        "action": "ask",
+        "pattern": "*",
+        "source": "polyperm:safe-default"
+      },
+      "level": "best-effort",
+      "native": [
+        "webfetch = \"ask\""
+      ],
+      "reason": "Applies to OpenCode's webfetch and websearch tools. Shell commands such as curl can still reach any host."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "./scripts/wipe.sh *",
+        "source": "polyperm.yaml",
+        "why": "Deletes the database"
+      },
+      "level": "best-effort",
+      "native": [
+        "bash[\"./scripts/wipe.sh *\"] = \"deny\""
+      ],
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env ./scripts/wipe.sh\", bash -c \"./scripts/wipe.sh\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "curl * | sh",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "OpenCode checks each command in a chain or pipe on its own, so a rule with a shell operator never matches. Write one rule per command."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "ask",
+        "pattern": "npm run deploy *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "bash[\"npm run deploy *\"] = \"ask\"",
+        "bash[\"*/npm run deploy *\"] = \"ask\""
+      ],
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env npm run deploy\", bash -c \"npm run deploy\" or a script file that runs it wouldn't trigger this prompt. OpenCode has no sandbox to fall back on."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm run *",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "bash[\"npm run *\"] = \"allow\""
+      ]
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git diff *",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "bash[\"git diff *\"] = \"allow\""
+      ]
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "curl example.com/?q=*",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "Left out: in OpenCode \"?\" matches any character, so this would allow more commands than it says."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "secrets/",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\"secrets\"] = \"deny\"",
+        "read[\"*/secrets\"] = \"deny\"",
+        "read[\"secrets/*\"] = \"deny\"",
+        "read[\"*/secrets/*\"] = \"deny\"",
+        "edit[\"secrets\"] = \"deny\"",
+        "edit[\"*/secrets\"] = \"deny\"",
+        "edit[\"secrets/*\"] = \"deny\"",
+        "edit[\"*/secrets/*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "a/**/b.txt",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\"a/b.txt\"] = \"deny\"",
+        "read[\"../*a/b.txt\"] = \"deny\"",
+        "read[\"a/b.txt/*\"] = \"deny\"",
+        "read[\"../*a/b.txt/*\"] = \"deny\"",
+        "read[\"a/*/b.txt\"] = \"deny\"",
+        "read[\"../*a/*/b.txt\"] = \"deny\"",
+        "read[\"a/*/b.txt/*\"] = \"deny\"",
+        "read[\"../*a/*/b.txt/*\"] = \"deny\"",
+        "edit[\"a/b.txt\"] = \"deny\"",
+        "edit[\"../*a/b.txt\"] = \"deny\"",
+        "edit[\"a/b.txt/*\"] = \"deny\"",
+        "edit[\"../*a/b.txt/*\"] = \"deny\"",
+        "edit[\"a/*/b.txt\"] = \"deny\"",
+        "edit[\"../*a/*/b.txt\"] = \"deny\"",
+        "edit[\"a/*/b.txt/*\"] = \"deny\"",
+        "edit[\"../*a/*/b.txt/*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "//etc/shadow",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\"/etc/shadow\"] = \"deny\"",
+        "read[\"../*etc/shadow\"] = \"deny\"",
+        "read[\"/etc/shadow/*\"] = \"deny\"",
+        "read[\"../*etc/shadow/*\"] = \"deny\"",
+        "edit[\"/etc/shadow\"] = \"deny\"",
+        "edit[\"../*etc/shadow\"] = \"deny\"",
+        "edit[\"/etc/shadow/*\"] = \"deny\"",
+        "edit[\"../*etc/shadow/*\"] = \"deny\"",
+        "external_directory[\"/etc/shadow/*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "C:\\Users\\dev\\.aws\\credentials",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\"C:/Users/dev/.aws/credentials\"] = \"deny\"",
+        "read[\"../*Users/dev/.aws/credentials\"] = \"deny\"",
+        "read[\"C:/Users/dev/.aws/credentials/*\"] = \"deny\"",
+        "read[\"../*Users/dev/.aws/credentials/*\"] = \"deny\"",
+        "edit[\"C:/Users/dev/.aws/credentials\"] = \"deny\"",
+        "edit[\"../*Users/dev/.aws/credentials\"] = \"deny\"",
+        "edit[\"C:/Users/dev/.aws/credentials/*\"] = \"deny\"",
+        "edit[\"../*Users/dev/.aws/credentials/*\"] = \"deny\"",
+        "external_directory[\"C:/Users/dev/.aws/credentials/*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "2026",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\"202?\"] = \"deny\"",
+        "read[\"*/2026\"] = \"deny\"",
+        "read[\"2026/*\"] = \"deny\"",
+        "read[\"*/2026/*\"] = \"deny\"",
+        "edit[\"202?\"] = \"deny\"",
+        "edit[\"*/2026\"] = \"deny\"",
+        "edit[\"2026/*\"] = \"deny\"",
+        "edit[\"*/2026/*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "ask",
+        "pattern": "config/prod.json",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\"config/prod.json\"] = \"ask\"",
+        "read[\"../*config/prod.json\"] = \"ask\"",
+        "read[\"config/prod.json/*\"] = \"ask\"",
+        "read[\"../*config/prod.json/*\"] = \"ask\""
+      ],
+      "reason": "Applies to OpenCode's read tool. Its grep tool, and shell commands such as cat, can still show the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "allow",
+        "pattern": "docs/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "read[\"docs/*\"] = \"allow\""
+      ]
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.read",
+        "action": "allow",
+        "pattern": "~/notes/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "read[\"~/notes/*\"] = \"allow\""
+      ],
+      "reason": "OpenCode checks the folder first when a path is outside the project, and Polyperm leaves that check on, so it can still ask or refuse."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": ".github/workflows/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "edit[\".github/workflows/*\"] = \"deny\"",
+        "edit[\"../*.github/workflows/*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's edit, write and patch tools. A shell command can still change the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": "*.lock",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "edit[\"*.lock\"] = \"deny\"",
+        "edit[\"*.lock/*\"] = \"deny\""
+      ],
+      "reason": "Applies to OpenCode's edit, write and patch tools. A shell command can still change the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.write",
+        "action": "ask",
+        "pattern": "package.json",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "edit[\"package.json\"] = \"ask\"",
+        "edit[\"*/package.json\"] = \"ask\"",
+        "edit[\"package.json/*\"] = \"ask\"",
+        "edit[\"*/package.json/*\"] = \"ask\""
+      ],
+      "reason": "Applies to OpenCode's edit, write and patch tools. A shell command can still change the file."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "src/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "edit[\"src/*\"] = \"allow\""
+      ]
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "docs/*.md",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "edit[\"docs/*.md\"] = \"allow\"",
+        "edit[\"docs/*.md/*\"] = \"allow\""
+      ],
+      "reason": "Also covers subfolders: in OpenCode \"*\" matches \"/\" too."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "network",
+        "action": "deny",
+        "pattern": "pastebin.com",
+        "source": "polyperm.yaml"
+      },
+      "level": "prompt-only",
+      "native": [
+        "webfetch = \"ask\""
+      ],
+      "reason": "OpenCode 1 has one webfetch setting for every host, so it asks each time instead of refusing this one. Shell commands such as curl can still reach it. Set agents.opencode.webfetch_hosts: true once everyone is on OpenCode 2."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "network",
+        "action": "allow",
+        "pattern": "registry.npmjs.org",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "webfetch = \"ask\""
+      ],
+      "reason": "OpenCode 1 has one webfetch setting for every host, so it still asks. Set agents.opencode.webfetch_hosts: true once everyone is on OpenCode 2."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "delete_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "github_delete_*[\"*\"] = \"deny\""
+      ]
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "mcp",
+        "action": "ask",
+        "pattern": "create_pull_request",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "best-effort",
+      "native": [
+        "github_create_pull_request[\"*\"] = \"ask\""
+      ],
+      "reason": "OpenCode asks first, but its --auto mode approves every prompt."
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "get_*",
+        "source": "polyperm.yaml",
+        "server": "github"
+      },
+      "level": "enforced",
+      "native": [
+        "github_get_*[\"*\"] = \"allow\""
+      ]
+    },
+    {
+      "target": "opencode",
+      "rule": {
+        "domain": "mcp",
+        "action": "deny",
+        "pattern": "*",
+        "source": "polyperm.yaml",
+        "server": "my.server"
+      },
+      "level": "enforced",
+      "native": [
+        "my_server_*[\"*\"] = \"deny\""
+      ]
+    },
+    {
+      "target": "opencode",
+      "setting": "unmatched: ask",
+      "level": "best-effort",
+      "native": [
+        "*_*[\"*\"] = \"ask\"",
+        "external_directory[\"*\"] = \"ask\"",
+        "edit[\"*\"] = \"ask\"",
+        "bash[\"*\"] = \"ask\""
+      ],
+      "reason": "OpenCode asks before commands, edits, web access, MCP tools and folders outside the project. Reads and searches inside the project, subagents and skills run without asking. --auto approves every prompt."
+    }
+  ],
+  "notes": [
+    "Start OpenCode from the root of the git repository. OpenCode 2 matches paths from the folder it starts in, and OpenCode 1 can't match paths with a folder in them outside a git repository.",
+    "OpenCode's --auto mode approves everything that would ask. Deny rules still hold.",
+    "OpenCode 1 merges each person's own ~/.config/opencode/opencode.json into this file. A pattern they also have there keeps its earlier place, so a broader rule here can override it.",
+    "In OpenCode 1, answering \"Allow always\" to one read or edit prompt lifts every rule of that kind, deny rules too, until the session ends. In OpenCode 2, deny rules hold.",
+    "OpenCode applies these rules after its own agents' rules, so its plan agent, which normally can't edit, follows the edit rules here instead.",
+    "An allowed command can still write a file through a redirect: \"git diff > file\" matches \"git diff *\", and OpenCode doesn't check the edit rules for it."
+  ],
+  "diagnostics": [
+    {
+      "source": "polyperm.yaml",
+      "severity": "warning",
+      "message": "shell deny \"curl * | sh\" contains a shell operator. Agents split compound commands and match each part on its own, so this rule may never match. Write one rule per command."
+    }
+  ],
+  "skippedTargets": []
+}

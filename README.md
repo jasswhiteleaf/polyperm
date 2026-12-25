@@ -99,6 +99,7 @@ Each page has the full mapping, what was tested on the real agent, and what the 
 - [Claude Code](docs/agents/claude-code.md)
 - [Codex](docs/agents/codex.md)
 - [Grok Build](docs/agents/grok-build.md), formerly Cursor: the terminal tool and the Agents Window. Start it with `grok --sandbox polyperm`, because a repository can't switch Grok's sandbox on by itself.
+- [OpenCode](docs/agents/opencode.md): add `opencode` to `targets`. It isn't there by default.
 
 ## Development
 

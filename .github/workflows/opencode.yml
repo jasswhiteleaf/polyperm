@@ -1,0 +1,42 @@
+name: Real OpenCode
+
+# Runs the OpenCode target's output through a real OpenCode, with a fake model
+# API on localhost that asks for scripted tool calls. OpenCode 1 and 2 ship as
+# separate npm packages and are both in use, so both are checked. Pull requests
+# use the versions the target was written against; the nightly run also tries
+# the latest ones, so a change shows up before users hit it.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "37 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  opencode:
+    name: ${{ matrix.opencode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        opencode: ${{ github.event_name == 'schedule' && fromJSON('["opencode-ai@1.19.6", "@opencode/cli@2.6.7", "opencode-ai@latest", "@opencode/cli@latest"]') || fromJSON('["opencode-ai@1.19.6", "@opencode/cli@2.6.7"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install ${{ matrix.opencode }}
+        run: npm install --prefix "$RUNNER_TEMP/opencode" "${{ matrix.opencode }}"
+      - name: Run the real-OpenCode tests
+        run: |
+          export OPENCODE_BIN="$RUNNER_TEMP/opencode/node_modules/.bin/opencode"
+          "$OPENCODE_BIN" --version
+          npx vitest run test/opencode-real.test.ts
