@@ -12,7 +12,7 @@
       "native": [
         "Bash(curl *)"
       ],
-      "reason": "Claude Code checks each command in a chain or pipe, but only as written, so eval \"curl\", or a script file that runs it, wouldn't match this rule. Turn on the sandbox for an OS-level limit."
+      "reason": "Claude Code checks each command in a chain or pipe, but only as written, so eval \"curl\", or a script file that runs it, wouldn't match this rule. Turn on the sandbox for an OS-level limit. The rule doesn't cover the PowerShell tool on Windows (see Notes)."
     },
     {
       "target": "claude",
@@ -39,6 +39,7 @@
   ],
   "notes": [
     "Claude Code reads .claude/settings.json from the folder it starts in. Start it from the repository root: started in a subfolder, none of these rules apply.",
+    "Windows: your shell rules cover Claude Code's Bash tool, not its PowerShell tool. Without Git Bash installed, Claude runs commands in PowerShell, and no shell deny or ask rule applies there: a denied command gets Claude Code's usual prompt, or runs if PowerShell is allowed. With Git Bash installed, a shell deny rule makes Claude Code turn PowerShell off, unless CLAUDE_CODE_USE_POWERSHELL_TOOL=1 or a PowerShell(...) rule keeps it on.",
     "Claude Code applies a project's allow rules only after you accept its trust dialog for this folder. Deny and ask rules apply right away."
   ],
   "diagnostics": [],

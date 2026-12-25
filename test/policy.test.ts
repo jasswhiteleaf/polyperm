@@ -127,6 +127,21 @@ describe("loading and merging", () => {
     expect(claude.allow).toContain("Bash(sh ./scripts/*)");
   });
 
+  it("says when shell rules miss Claude Code's PowerShell tool, and only when there is a shell deny or ask", () => {
+    const report = (yaml: string) => {
+      const claude = compile({ root: repo({ "polyperm.yaml": `version: 1\ntargets: [claude]\n${yaml}` }) }).byTarget[0]!;
+      return { notes: claude.notes.join("\n"), reasons: claude.gaps.map((g) => g.reason ?? "").join("\n") };
+    };
+    for (const action of ["deny", "ask"]) {
+      const r = report(`shell:\n  ${action}: [git tag *]\n`);
+      expect(r.notes).toMatch(/not its PowerShell tool/);
+      expect(r.reasons).toMatch(/PowerShell/);
+    }
+    const none = report("shell:\n  allow: [git tag *]\n");
+    expect(none.notes + none.reasons).not.toMatch(/PowerShell/);
+    expect(report('network:\n  deny: ["*"]\n').notes).toMatch(/not on native Windows/);
+  });
+
   it("never removes a rule the team wrote itself, even one that repeats a preset rule", () => {
     const root = repo({
       "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\nremove:\n  shell: [sh *]\nshell:\n  deny: [sh *]\n",
