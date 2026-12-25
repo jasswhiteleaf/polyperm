@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "files": {
+    ".claude/settings.json": {
+      "permissions.allow": "sha256-18919655f40a55b6b2e0496fa6d9aff4f015a2ccd22c25e5a1d4c5470e354526",
+      "permissions.ask": "sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "permissions.deny": "sha256-213cb6fffcfd94756e67007bcd27b7ba83cd21e57ba06d48835862d0719b669c",
+      "permissions.defaultMode": "sha256-60bde4b09d344febf772214bd2822ad8626fe3f2f6d82eee6b4966d4107525b3",
+      "permissions.disableBypassPermissionsMode": "sha256-c33216a8daf0ffc185b6d88af89c6f8eb455621bc97320219b4a85f40dbf8fc2"
+    }
+  },
+  "why": []
+}

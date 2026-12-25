@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "files": {
+    "opencode.json": {
+      "permission.*_*": "sha256-d2a00b488ac374247aa72cf83ed3a7637985deb3f6f282a4c420af0cc45c5277",
+      "permission.edit": "sha256-d2a00b488ac374247aa72cf83ed3a7637985deb3f6f282a4c420af0cc45c5277",
+      "permission.bash": "sha256-52606736d7ce932264fa68bec290f5e6de2e4fef774cca746d27bac38f7babc6",
+      "permission.external_directory": "sha256-d2a00b488ac374247aa72cf83ed3a7637985deb3f6f282a4c420af0cc45c5277",
+      "permission.webfetch": "sha256-7890f2bb207c0942e157daef00e50507c9c9836a82373984114373e185c8da9d",
+      "permission.websearch": "sha256-d2a00b488ac374247aa72cf83ed3a7637985deb3f6f282a4c420af0cc45c5277"
+    }
+  },
+  "why": []
+}

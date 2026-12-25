@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "files": {
+    ".claude/settings.json": {
+      "permissions.allow": "sha256-cba8736ddcff1339eb29aaa41fb33db0aa89891926ef0ea78df118700f5c0625",
+      "permissions.ask": "sha256-5bedd3d29e04214c406211840ed2adcb05e889b499678ce4b9edb5d26f92d84c",
+      "permissions.deny": "sha256-a848d0413015dfa9981307a7d430ab8e312ab0a7d9b849df542603c85d328647"
+    },
+    ".codex/rules/polyperm.rules": {
+      "file": "sha256-491fc6df17e6f718097d7efa867f98f0381369e6aa8cfa849314ebc5ad1d6318"
+    },
+    ".codex/config.toml": {
+      "polyperm settings": "sha256-09fe9958274bbcf8e726f3b47a837f9182ba6b3ca2cfb942832d9bfcbdec4a4c",
+      "polyperm profile": "sha256-04b1f2a5fb44ad703e19a59d2a28ad614bc78f242bbb778d6aacbea7474b8d8e"
+    },
+    ".grok/config.toml": {
+      "polyperm rules": "sha256-b26c6f3b05b538bff29b13529ba43dff79f04db29a2f91329228d6c2815b72ee"
+    },
+    ".grok/sandbox.toml": {
+      "polyperm profile": "sha256-ebf235eebc100944e7afd754fe847471ae6ca3b0f17108ccaac299c80ec8ead0"
+    },
+    ".cursor/permissions.json": {
+      "terminalAllowlist": "sha256-b9df9a1499a4e70d7fff88e9972bc7f5d2778a595916e9e5c6940d0a792e41a4"
+    }
+  },
+  "why": [
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "rm -rf *",
+      "why": "Use git clean, or delete files one by one"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "sudo *",
+      "why": "Agents shouldn't need root"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "sh *",
+      "why": "Blocks piping a download into a shell (curl ... | sh)"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "bash *",
+      "why": "Blocks piping a download into a shell (curl ... | bash)"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "zsh *",
+      "why": "Blocks piping a download into a shell (curl ... | zsh)"
+    },
+    {
+      "action": "ask",
+      "domain": "shell",
+      "pattern": "git push *",
+      "why": "Pushes leave your machine"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": ".env",
+      "why": "Holds secrets"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": ".env.*",
+      "why": "Holds secrets"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "**/*.pem",
+      "why": "Private keys"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "**/*.key",
+      "why": "Private keys"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "~/.ssh/**",
+      "why": "SSH keys"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "~/.aws/**",
+      "why": "Cloud credentials"
+    }
+  ]
+}

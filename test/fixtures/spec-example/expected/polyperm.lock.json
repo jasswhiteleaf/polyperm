@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "files": {
+    ".claude/settings.json": {
+      "permissions.allow": "sha256-53418dd3d6c654109fb91a5300ea4a66d298f3fd58bfe047b87abfc9a1d7f210",
+      "permissions.ask": "sha256-5bedd3d29e04214c406211840ed2adcb05e889b499678ce4b9edb5d26f92d84c",
+      "permissions.deny": "sha256-7dda83adf2812435f64c5da3a430ca0517664e4313c2706dc12dbd031edfcd1c",
+      "permissions.defaultMode": "sha256-61243abeed0f0748a432420445afa7fc7484d43ae9277c712cdce4c7a3b25011",
+      "sandbox.enabled": "sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "sandbox.autoAllowBashIfSandboxed": "sha256-fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+    },
+    ".codex/rules/polyperm.rules": {
+      "file": "sha256-d9922ca66415062abb73f4dec414ff61517264be6ae82cdb4fa3139c0a4c4f81"
+    },
+    ".codex/config.toml": {
+      "polyperm settings": "sha256-930ef2203f60b660394f2a1df248633e31e4252abd2b3750c7b9886a9548522b",
+      "polyperm profile": "sha256-da8728947780a1476ad49e614639707d204be05bcf510e03542e27aab09a3f38"
+    },
+    ".grok/config.toml": {
+      "polyperm rules": "sha256-2354861cd3e5d3bc717db6e2252de5e613b4f6d6aca6d0a93c4e7830d78ad876"
+    },
+    ".grok/sandbox.toml": {
+      "polyperm profile": "sha256-dc1773c5667c5e0f56b4a80b0486a84215948f63b78264f9dee2c63622b0a553"
+    },
+    ".cursor/permissions.json": {
+      "terminalAllowlist": "sha256-8c659abe2ef88f918c1e0aa219b3e5892d69b6f43af8b0532a70423bced33bff",
+      "mcpAllowlist": "sha256-70220dc9e965ca96fc0a6e2aeba9fb1126b5dca5e8346af4b44aa44e7897dbcc"
+    }
+  },
+  "why": [
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "rm -rf *",
+      "why": "Use git clean, or delete files one by one"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "sudo *",
+      "why": "Agents shouldn't need root"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "sh *",
+      "why": "Blocks piping a download into a shell (curl ... | sh)"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "bash *",
+      "why": "Blocks piping a download into a shell (curl ... | bash)"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "zsh *",
+      "why": "Blocks piping a download into a shell (curl ... | zsh)"
+    },
+    {
+      "action": "ask",
+      "domain": "shell",
+      "pattern": "git push *",
+      "why": "Pushes leave your machine"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": ".env",
+      "why": "Holds secrets"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": ".env.*",
+      "why": "Holds secrets"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "**/*.pem",
+      "why": "Private keys"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "**/*.key",
+      "why": "Private keys"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "~/.ssh/**",
+      "why": "SSH keys"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "~/.aws/**",
+      "why": "Cloud credentials"
+    },
+    {
+      "action": "deny",
+      "domain": "files.write",
+      "pattern": ".github/workflows/**",
+      "why": "CI changes go through review"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Gap } from "./gaps/index.js";
+import { buildLock, editedSections, LOCK_PATH, LOCK_TARGET, parseLock, readSection, WHOLE_FILE } from "./lock.js";
 import { type LoadOptions, loadPolicy } from "./policy/load.js";
 import type { Diagnostic, Policy } from "./policy/model.js";
 import { CLAUDE_SETTINGS_PATH, compileClaude } from "./targets/claude/compile.js";
@@ -12,8 +13,10 @@ import { compileWindow, WINDOW_PATH, WINDOW_TARGET } from "./targets/grok/window
 import { mergeGrokConfig, mergeGrokSandbox, mergeWindow } from "./targets/grok/write.js";
 import { planOpenCode } from "./targets/opencode/write.js";
 
+const NATIVE_PATHS = [CLAUDE_SETTINGS_PATH, CODEX_RULES_PATH, CODEX_CONFIG_PATH, GROK_CONFIG_PATH, GROK_SANDBOX_PATH, WINDOW_PATH, "opencode.json", "opencode.jsonc"];
+
 export interface OutputFile {
-  /** The target that owns this file. */
+  /** The target that owns this file, or "lock" for polyperm.lock.json. */
   target: string;
   /** Path relative to the repository root. */
   path: string;
@@ -58,6 +61,9 @@ export function compile(opts: CompileOptions = {}): CompileResult {
   const skippedTargets: string[] = [];
   const byTarget: CompileResult["byTarget"] = [];
 
+  /** The sections Polyperm owns in each file, for the lock. */
+  const owned: { path: string; text: string; sections: string[] }[] = [];
+
   const read = (rel: string) => {
     const abs = join(root, rel);
     return existsSync(abs) ? readFileSync(abs, "utf8") : undefined;
@@ -90,6 +96,11 @@ export function compile(opts: CompileOptions = {}): CompileResult {
           `Removing ${merged.droppedAllows.length} hand-written allow rule${merged.droppedAllows.length > 1 ? "s" : ""} from ${CLAUDE_SETTINGS_PATH} that polyperm.yaml doesn't have: ${merged.droppedAllows.join(", ")}`,
         );
       }
+      owned.push({
+        path: CLAUDE_SETTINGS_PATH,
+        text: merged.text,
+        sections: [...Object.keys(result.permissions).map((k) => `permissions.${k}`), ...Object.keys(result.sandbox ?? {}).map((k) => `sandbox.${k}`)],
+      });
       files.push({ target, path: CLAUDE_SETTINGS_PATH, text: merged.text, unchanged: existing === merged.text });
       gaps.push(...result.gaps);
       notes.push(...result.notes);
@@ -102,15 +113,19 @@ export function compile(opts: CompileOptions = {}): CompileResult {
       const existingConfig = read(CODEX_CONFIG_PATH);
       const merged = mergeCodexConfig(existingConfig, result, CODEX_CONFIG_PATH);
       blockers.push(...merged.blockers);
+      owned.push({ path: CODEX_RULES_PATH, text: rulesText, sections: [WHOLE_FILE] });
+      owned.push({ path: CODEX_CONFIG_PATH, text: merged.text, sections: ["polyperm settings", "polyperm profile"] });
       files.push({ target, path: CODEX_RULES_PATH, text: rulesText, unchanged: existingRules === rulesText });
       files.push({ target, path: CODEX_CONFIG_PATH, text: merged.text, unchanged: existingConfig === merged.text });
       gaps.push(...result.gaps);
       notes.push(...result.notes);
       byTarget.push({ target, gaps: result.gaps, notes: result.notes });
     } else if (target === "grok-build") {
-      const put = (owner: string, path: string, existing: string | undefined, merged: { text: string | undefined; blockers: string[] }) => {
+      const put = (owner: string, path: string, existing: string | undefined, merged: { text: string | undefined; blockers: string[] }, sections: string[]) => {
         blockers.push(...merged.blockers);
-        if (merged.text !== undefined) files.push({ target: owner, path, text: merged.text, unchanged: existing === merged.text });
+        if (merged.text === undefined) return;
+        owned.push({ path, text: merged.text, sections });
+        files.push({ target: owner, path, text: merged.text, unchanged: existing === merged.text });
       };
       const report = (owner: string, r: { gaps: Gap[]; notes: string[] }) => {
         gaps.push(...r.gaps);
@@ -120,8 +135,8 @@ export function compile(opts: CompileOptions = {}): CompileResult {
       const result = compileGrok(policy);
       const config = read(GROK_CONFIG_PATH);
       const sandbox = read(GROK_SANDBOX_PATH);
-      put(target, GROK_CONFIG_PATH, config, mergeGrokConfig(config, result));
-      put(target, GROK_SANDBOX_PATH, sandbox, mergeGrokSandbox(sandbox, result));
+      put(target, GROK_CONFIG_PATH, config, mergeGrokConfig(config, result), ["polyperm rules"]);
+      put(target, GROK_SANDBOX_PATH, sandbox, mergeGrokSandbox(sandbox, result), ["polyperm profile"]);
       report(target, result);
       // The Agents Window is a second surface of the same agent, with its own
       // file and far weaker rules, so it gets its own lines in the report.
@@ -134,12 +149,16 @@ export function compile(opts: CompileOptions = {}): CompileResult {
             `Removing ${merged.droppedAllows.length} hand-written allowlist entr${merged.droppedAllows.length > 1 ? "ies" : "y"} from ${WINDOW_PATH} that polyperm.yaml doesn't have: ${merged.droppedAllows.join(", ")}`,
           );
         }
-        put(WINDOW_TARGET, WINDOW_PATH, existing, merged);
+        put(WINDOW_TARGET, WINDOW_PATH, existing, merged, [
+          ...(win.terminalAllowlist ? ["terminalAllowlist"] : []),
+          ...(win.mcpAllowlist ? ["mcpAllowlist"] : []),
+        ]);
         report(WINDOW_TARGET, win);
       }
     } else if (target === "opencode") {
       const { result, path, text, unchanged, blockers: found } = planOpenCode(root, policy, opts.force);
       blockers.push(...found);
+      owned.push({ path, text, sections: result.permission.map(([key]) => `permission.${key}`) });
       files.push({ target, path, text, unchanged });
       gaps.push(...result.gaps);
       notes.push(...result.notes);
@@ -148,6 +167,11 @@ export function compile(opts: CompileOptions = {}): CompileResult {
       skippedTargets.push(target);
     }
   }
+
+  const oldLock = read(LOCK_PATH);
+  if (oldLock !== undefined) diagnostics.push(...compareLock(oldLock, files, read));
+  const lockText = buildLock(policy, owned);
+  files.push({ target: LOCK_TARGET, path: LOCK_PATH, text: lockText, unchanged: oldLock === lockText });
 
   if (opts.strict) {
     for (const g of gaps) {
@@ -176,6 +200,33 @@ export function compile(opts: CompileOptions = {}): CompileResult {
     }
   }
   return { policy, files, gaps, notes, diagnostics, byTarget, skippedTargets, blockers };
+}
+
+/** What the last lock says about the files on disk: hand edits this run replaces, and files left behind. */
+function compareLock(text: string, files: OutputFile[], read: (rel: string) => string | undefined): Diagnostic[] {
+  const lock = parseLock(text);
+  if (!lock) {
+    return [{ severity: "warning", source: LOCK_PATH, message: "can't be read, so hand edits to the generated files can't be spotted. compile writes a new one." }];
+  }
+  const out: Diagnostic[] = [];
+  for (const path of Object.keys(lock.files)) {
+    const file = files.find((f) => f.path === path);
+    // The lock is a committed file, so only look at paths Polyperm could have written.
+    if (!file && !NATIVE_PATHS.includes(path)) continue;
+    const existing = read(path);
+    if (existing === undefined) continue;
+    if (!file) {
+      if (Object.keys(lock.files[path]!).some((name) => readSection(path, name, existing) !== undefined)) {
+        out.push({ severity: "warning", source: path, message: "still holds rules Polyperm wrote, but this policy no longer writes that file, so they won't be updated. Remove them if you don't want them." });
+      }
+      continue;
+    }
+    const edited = editedSections(lock, path, existing).filter((name) => readSection(path, name, existing) !== readSection(path, name, file.text));
+    if (edited.length) {
+      out.push({ severity: "warning", source: path, message: `was edited since the last compile (${edited.join(", ")}), and compile replaces those edits. Put changes in polyperm.yaml to keep them.` });
+    }
+  }
+  return out;
 }
 
 /** Write compiled files to disk. Refuses when the result has blockers. */

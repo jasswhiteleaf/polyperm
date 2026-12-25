@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "files": {
+    "opencode.json": {
+      "permission.*_*": "sha256-e43a5493c180fde1ca0c3b266b7781876016f68d2caaa937e049f3c050b87a66",
+      "permission.read": "sha256-5388022d10ea6dde06b87bfb6491b943485b28fdfb246f5fa16aac9abb629280",
+      "permission.edit": "sha256-dd7e24028f9397e0bdd5f4c0760e7e28707f446085859e8c1369f9afdace5b96",
+      "permission.bash": "sha256-86687a15c94cab66693c3e7d7e544208b2afc6374503881b02aa1cc562770b71",
+      "permission.external_directory": "sha256-6f93e3c67f459b60dc0bde0ce5867dd110439e448e50baf1a107cd741a2b302a",
+      "permission.webfetch": "sha256-e43a5493c180fde1ca0c3b266b7781876016f68d2caaa937e049f3c050b87a66",
+      "permission.websearch": "sha256-e43a5493c180fde1ca0c3b266b7781876016f68d2caaa937e049f3c050b87a66",
+      "permission.github_get_*": "sha256-58d46b625a55ee18af5cfc1b8f4c237f3523a9ac5184cfe64460c6e17810828a",
+      "permission.github_create_pull_request": "sha256-e43a5493c180fde1ca0c3b266b7781876016f68d2caaa937e049f3c050b87a66",
+      "permission.github_delete_*": "sha256-d2a00b488ac374247aa72cf83ed3a7637985deb3f6f282a4c420af0cc45c5277",
+      "permission.my_server_*": "sha256-d2a00b488ac374247aa72cf83ed3a7637985deb3f6f282a4c420af0cc45c5277"
+    }
+  },
+  "why": [
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "rm -rf *",
+      "why": "Use git clean, or delete files one by one"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "sudo *",
+      "why": "Agents shouldn't need root"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "sh *",
+      "why": "Blocks piping a download into a shell (curl ... | sh)"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "bash *",
+      "why": "Blocks piping a download into a shell (curl ... | bash)"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "zsh *",
+      "why": "Blocks piping a download into a shell (curl ... | zsh)"
+    },
+    {
+      "action": "ask",
+      "domain": "shell",
+      "pattern": "git push *",
+      "why": "Pushes leave your machine"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": ".env",
+      "why": "Holds secrets"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": ".env.*",
+      "why": "Holds secrets"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "**/*.pem",
+      "why": "Private keys"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "**/*.key",
+      "why": "Private keys"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "~/.ssh/**",
+      "why": "SSH keys"
+    },
+    {
+      "action": "deny",
+      "domain": "files.read",
+      "pattern": "~/.aws/**",
+      "why": "Cloud credentials"
+    },
+    {
+      "action": "deny",
+      "domain": "shell",
+      "pattern": "./scripts/wipe.sh *",
+      "why": "Deletes the database"
+    }
+  ]
+}
