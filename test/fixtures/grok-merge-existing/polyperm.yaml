@@ -1,0 +1,12 @@
+# Hand-written Grok Build files: everything Polyperm doesn't own stays.
+version: 1
+targets: [grok-build]
+shell:
+  allow: [npm test *]
+  deny: [sudo *]
+files:
+  read:
+    deny: [.env]
+mcp:
+  docs:
+    allow: [search]

@@ -1,0 +1,122 @@
+{
+  "gaps": [
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "rm -rf *",
+        "source": "polyperm.yaml",
+        "why": "Use git clean or delete files one by one"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no deny list. This stays off its allowlist, which is all Polyperm can do."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "sudo *",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no deny list. This stays off its allowlist, which is all Polyperm can do."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "git push --force *",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no deny list. This stays off its allowlist, which is all Polyperm can do."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "ask",
+        "pattern": "git push *",
+        "source": "polyperm.yaml",
+        "why": "Pushes leave your machine"
+      },
+      "level": "prompt-only",
+      "native": [],
+      "reason": "Left off the allowlist, so the Agents Window's run mode decides whether to ask."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm run *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "terminalAllowlist \"npm run\""
+      ],
+      "reason": "Runs without asking. Grok's docs call the allowlist a convenience, not a security boundary."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git status",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "terminalAllowlist \"git status\""
+      ],
+      "reason": "Runs without asking, with any arguments after it. Grok's docs call the allowlist a convenience, not a security boundary."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git diff *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "terminalAllowlist \"git diff\""
+      ],
+      "reason": "Runs without asking. Grok's docs call the allowlist a convenience, not a security boundary."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "make *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "terminalAllowlist \"make\""
+      ],
+      "reason": "Runs without asking. Grok's docs call the allowlist a convenience, not a security boundary."
+    },
+    {
+      "target": "agents-window",
+      "setting": "unmatched: ask",
+      "level": "prompt-only",
+      "native": [],
+      "reason": "Each person's run mode decides. A repository can't set it."
+    }
+  ],
+  "notes": [
+    "In the Agents Window, a list in .cursor/permissions.json replaces the allowlist of the same kind in your own editor settings. If nobody on the team uses the Agents Window, set agents.grok-build.agents_window: false."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

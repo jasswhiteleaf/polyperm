@@ -1,0 +1,37 @@
+# Patterns Grok Build reads differently, or can't express everywhere.
+version: 1
+targets: [grok-build]
+unmatched: allow
+shell:
+  allow:
+    - git status            # exact
+    - git log *
+    - npm run build:prod    # a colon means something else in the Agents Window
+    - cargo *
+    - echo $HOME [x] {y} ?
+  ask: [git log --all]
+  deny:
+    - sh
+    - cargo * --publish
+files:
+  read:
+    deny:
+      - "secrets/{a,b}/*.txt"
+      - "logs/**.log"
+      - //etc/shadow
+      - ~/.ssh/**
+      - C:\Users\me\keys
+      - build/
+    ask: [notes/**]
+  write:
+    allow: ["*.md", docs/**, "**"]
+    deny: [src/generated]
+network:
+  allow: ["*.github.com", example.com, "cdn-*.example.net", 10.0.0.1, "*.example.net"]
+  ask: [uploads.example.com]
+  deny: [gist.github.com, "api-*.example.net"]
+mcp:
+  github:
+    allow: [get_*, "*_issue", list_repos]
+    ask: [create_*]
+    deny: [delete_*]

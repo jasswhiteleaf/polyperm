@@ -614,7 +614,5 @@
     "Claude Code applies a project's allow rules only after you accept its trust dialog for this folder. Deny and ask rules apply right away."
   ],
   "diagnostics": [],
-  "skippedTargets": [
-    "grok-build"
-  ]
+  "skippedTargets": []
 }

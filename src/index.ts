@@ -11,5 +11,8 @@ export { importClaude } from "./targets/claude/import.js";
 export type { ImportResult } from "./targets/claude/import.js";
 export { compileCodex } from "./targets/codex/compile.js";
 export { mergeCodexConfig, renderRules } from "./targets/codex/write.js";
+export { compileGrok } from "./targets/grok/compile.js";
+export { compileWindow } from "./targets/grok/window.js";
+export { mergeGrokConfig, mergeGrokSandbox, mergeWindow } from "./targets/grok/write.js";
 export { explainJson, explainText } from "./explain/index.js";
 export type { ExplainJson, ExplainOptions } from "./explain/index.js";

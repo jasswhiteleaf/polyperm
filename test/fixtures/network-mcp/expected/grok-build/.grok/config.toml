@@ -1,0 +1,21 @@
+# >>> polyperm rules (generated from polyperm.yaml; edit that file, not this block)
+[permission]
+# "[g]it status" means exactly "git status": without a wildcard, Grok would match longer commands too.
+deny = [
+  "WebFetch(domain:pastebin.com)",
+  "MCPTool(github__delete_*)",
+  "MCPTool(github__merge_*)",
+  "MCPTool(my.server__*)",
+]
+ask = [
+  "WebFetch(domain:api.openai.com)",
+  "MCPTool([g]ithub__create_pull_request)",
+]
+allow = [
+  "WebFetch(https://registry.npmjs.org/*)",
+  "WebFetch(domain:github.com)",
+  "MCPTool(github__get_*)",
+  "MCPTool(github__list_*)",
+  "MCPTool(github__search_*)",
+]
+# <<< polyperm rules

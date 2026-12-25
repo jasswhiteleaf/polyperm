@@ -1,0 +1,5 @@
+{
+    // Steers Auto-review. Not Polyperm's.
+    "autoRun": { "block_instructions": ["Never touch billing"] },
+    "terminalAllowlist": ["git", "npm test"], // replaced
+}

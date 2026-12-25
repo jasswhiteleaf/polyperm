@@ -1,0 +1,48 @@
+# >>> polyperm rules (generated from polyperm.yaml; edit that file, not this block)
+[permission]
+# "[g]it status" means exactly "git status": without a wildcard, Grok would match longer commands too.
+deny = [
+  "Bash(rm -rf *)",
+  "Bash([r]m -rf)",
+  "Bash(sudo *)",
+  "Bash([s]udo)",
+  "Bash(sh *)",
+  "Bash([s]h)",
+  "Bash(bash *)",
+  "Bash([b]ash)",
+  "Bash(zsh *)",
+  "Bash([z]sh)",
+  "Read(**/.env)",
+  "Read(**/.env/**)",
+  "Edit(**/.env)",
+  "Edit(**/.env/**)",
+  "Read(**/.env.*)",
+  "Read(**/.env.*/**)",
+  "Edit(**/.env.*)",
+  "Edit(**/.env.*/**)",
+  "Read(**/*.pem)",
+  "Read(**/*.pem/**)",
+  "Edit(**/*.pem)",
+  "Edit(**/*.pem/**)",
+  "Read(**/*.key)",
+  "Read(**/*.key/**)",
+  "Edit(**/*.key)",
+  "Edit(**/*.key/**)",
+  "Read(~/.ssh/**)",
+  "Edit(~/.ssh/**)",
+  "Read(~/.aws/**)",
+  "Edit(~/.aws/**)",
+  "Bash(npm publish *)",
+  "Bash([n]pm publish)",
+]
+ask = [
+  "Bash(git push *)",
+  "Bash([g]it push)",
+]
+allow = [
+  "Bash(npm test *)",
+  "Bash([n]pm test)",
+  "Bash(docker ps *)",
+  "Bash([d]ocker ps)",
+]
+# <<< polyperm rules

@@ -28,7 +28,7 @@ Options for compile:
 
 Options for explain:
   -c, --config, --root, --no-local   As for compile
-      --agent <name>    Only this agent (claude, codex)
+      --agent <name>    Only this agent (claude, codex, grok-build)
       --json            Print JSON instead of text
 
 Options for import:
