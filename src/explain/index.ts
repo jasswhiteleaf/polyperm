@@ -8,6 +8,7 @@ export const AGENT_NAMES: Record<string, string> = {
   codex: "Codex",
   "grok-build": "Grok Build",
   "agents-window": "Agents Window",
+  opencode: "OpenCode",
 };
 
 /** The Agents Window is a second surface of Grok Build, not an agent of its own. */

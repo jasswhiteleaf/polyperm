@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "*_*": "deny",
+    "edit": "deny",
+    "bash": {
+      "*": "deny",
+      "npm test *": "allow"
+    },
+    "external_directory": "deny",
+    "webfetch": {
+      "*": "deny",
+      "https://registry.npmjs.org": "allow",
+      "https://registry.npmjs.org/*": "allow",
+      "http://registry.npmjs.org": "allow",
+      "http://registry.npmjs.org/*": "allow",
+      "https://api.example.com": "ask",
+      "https://api.example.com/*": "ask",
+      "http://api.example.com": "ask",
+      "http://api.example.com/*": "ask",
+      "*://evil.registry.npmjs.org": "deny",
+      "*://evil.registry.npmjs.org/*": "deny",
+      "*://evil.registry.npmjs.org:*": "deny"
+    },
+    "websearch": "deny"
+  }
+}

@@ -1,0 +1,41 @@
+polyperm explain — 1 agent, 6 rules
+
+OpenCode    2 enforced · 4 best-effort · 1 not possible
+
+Not fully enforced:
+  deny  network evil.registry.npmjs.org
+        OpenCode  best-effort   Applies to webfetch, which compares the URL as written,
+                                so a host in capitals isn't matched. Shell commands such
+                                as curl can still reach it.
+  deny  network *
+        OpenCode  best-effort   Applies to OpenCode's webfetch and websearch tools.
+                                Shell commands such as curl can still reach any host.
+  ask   network api.example.com
+        OpenCode  best-effort   Applies to webfetch, which compares the URL as written,
+                                so a host in capitals isn't matched. Shell commands such
+                                as curl can still reach it.
+  allow network *.github.com
+        OpenCode  not possible  Left out, so webfetch refuses these hosts: in OpenCode
+                                "*" also matches "/", so the rule would let through a
+                                URL such as https://evil.example/x.github.com/.
+  unmatched: deny
+        OpenCode  best-effort   Commands, edits, web access, MCP tools and folders
+                                outside the project are refused unless a rule allows
+                                them. Reads and searches inside the project, subagents
+                                and skills run without asking.
+
+Notes:
+  - Start OpenCode from the root of the git repository. OpenCode 2 matches paths from
+    the folder it starts in, and OpenCode 1 can't match paths with a folder in them
+    outside a git repository.
+  - OpenCode's --auto mode approves everything that would ask. Deny rules still hold.
+  - OpenCode 1 merges each person's own ~/.config/opencode/opencode.json into this file.
+    A pattern they also have there keeps its earlier place, so a broader rule here can
+    override it.
+  - In OpenCode 1, answering "Allow always" to one read or edit prompt lifts every rule
+    of that kind, deny rules too, until the session ends. In OpenCode 2, deny rules
+    hold.
+  - webfetch_hosts is on, so OpenCode 1 refuses to start with this file. Everyone needs
+    OpenCode 2.
+  - An allowed command can still write a file through a redirect: "git diff > file"
+    matches "git diff *", and OpenCode doesn't check the edit rules for it.

@@ -10,6 +10,7 @@ import { checkRulesFile, mergeCodexConfig, renderRules } from "./targets/codex/w
 import { compileGrok, GROK_CONFIG_PATH, GROK_SANDBOX_PATH } from "./targets/grok/compile.js";
 import { compileWindow, WINDOW_PATH, WINDOW_TARGET } from "./targets/grok/window.js";
 import { mergeGrokConfig, mergeGrokSandbox, mergeWindow } from "./targets/grok/write.js";
+import { planOpenCode } from "./targets/opencode/write.js";
 
 export interface OutputFile {
   /** The target that owns this file. */
@@ -136,6 +137,13 @@ export function compile(opts: CompileOptions = {}): CompileResult {
         put(WINDOW_TARGET, WINDOW_PATH, existing, merged);
         report(WINDOW_TARGET, win);
       }
+    } else if (target === "opencode") {
+      const { result, path, text, unchanged, blockers: found } = planOpenCode(root, policy, opts.force);
+      blockers.push(...found);
+      files.push({ target, path, text, unchanged });
+      gaps.push(...result.gaps);
+      notes.push(...result.notes);
+      byTarget.push({ target, gaps: result.gaps, notes: result.notes });
     } else {
       skippedTargets.push(target);
     }
