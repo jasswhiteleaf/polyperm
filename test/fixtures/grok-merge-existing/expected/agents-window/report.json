@@ -1,0 +1,69 @@
+{
+  "gaps": [
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "sudo *",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no deny list. This stays off its allowlist, which is all Polyperm can do."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm test *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "terminalAllowlist \"npm test\""
+      ],
+      "reason": "Runs without asking. Grok's docs call the allowlist a convenience, not a security boundary."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "mcp",
+        "action": "allow",
+        "pattern": "search",
+        "source": "polyperm.yaml",
+        "server": "docs"
+      },
+      "level": "best-effort",
+      "native": [
+        "mcpAllowlist \"docs:search\""
+      ],
+      "reason": "Runs without asking. Grok's docs call the allowlist a convenience, not a security boundary."
+    },
+    {
+      "target": "agents-window",
+      "setting": "unmatched: ask",
+      "level": "prompt-only",
+      "native": [],
+      "reason": "Each person's run mode decides. A repository can't set it."
+    }
+  ],
+  "notes": [
+    "In the Agents Window, a list in .cursor/permissions.json replaces the allowlist of the same kind in your own editor settings. If nobody on the team uses the Agents Window, set agents.grok-build.agents_window: false."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

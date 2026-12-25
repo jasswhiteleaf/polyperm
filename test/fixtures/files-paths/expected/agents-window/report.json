@@ -1,0 +1,196 @@
+{
+  "gaps": [
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": ".env.*",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "secrets/**",
+        "source": "polyperm.yaml",
+        "why": "Team secrets"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "**/*.pem",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "~/.ssh/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "//etc/shadow",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "deny",
+        "pattern": "C:\\Users\\dev\\.aws\\credentials",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "ask",
+        "pattern": "config/production.json",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.read",
+        "action": "allow",
+        "pattern": "docs/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": ".github/workflows/**",
+        "source": "polyperm.yaml",
+        "why": "CI changes go through review"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.write",
+        "action": "deny",
+        "pattern": "**/migrations/*.sql",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.write",
+        "action": "ask",
+        "pattern": "package.json",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "src/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "./tests/**",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "rule": {
+        "domain": "files.write",
+        "action": "allow",
+        "pattern": "/docs/",
+        "source": "polyperm.yaml"
+      },
+      "level": "not-possible",
+      "native": [],
+      "reason": "The Agents Window has no file rules in this file."
+    },
+    {
+      "target": "agents-window",
+      "setting": "unmatched: ask",
+      "level": "prompt-only",
+      "native": [],
+      "reason": "Each person's run mode decides. A repository can't set it."
+    }
+  ],
+  "notes": [],
+  "diagnostics": [],
+  "skippedTargets": []
+}

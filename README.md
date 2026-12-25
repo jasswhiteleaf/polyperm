@@ -2,7 +2,7 @@
 
 One permission policy for every AI coding agent. Write one `polyperm.yaml`; Polyperm writes the native permission config for each agent and tells you plainly where an agent can't enforce a rule.
 
-> **Status: early development.** The Claude Code and Codex targets and `explain` work today. The Grok Build (formerly Cursor) target, `check` and the GitHub Action are on the way.
+> **Status: early development.** The Claude Code, Codex and Grok Build (formerly Cursor) targets, `import` and `explain` work today. `check` and the GitHub Action are on the way.
 
 ## Try it
 
@@ -12,7 +12,7 @@ npm run build
 cat > polyperm.yaml <<'YAML'
 version: 1
 extends: [polyperm:node-web]
-targets: [claude, codex]
+targets: [claude, codex, grok-build]
 shell:
   deny:
     - cmd: rm -rf *
@@ -22,7 +22,7 @@ node dist/cli.js compile
 node dist/cli.js explain
 ```
 
-`compile` writes `.claude/settings.json`, `.codex/rules/polyperm.rules` and a marked block in `.codex/config.toml`, keeping everything it doesn't own. `explain` shows, rule by rule, which agents enforce it fully, which only partly, and why. Add `--json` for tools, or `--agent codex` for one agent.
+`compile` writes `.claude/settings.json`, `.codex/rules/polyperm.rules`, `.grok/config.toml`, `.grok/sandbox.toml`, `.cursor/permissions.json` and marked blocks in `.codex/config.toml`, keeping everything it doesn't own. `explain` shows, rule by rule, which agents enforce it fully, which only partly, and why. Add `--json` for tools, or `--agent codex` for one agent.
 
 ### Already use Claude Code?
 
@@ -92,7 +92,11 @@ Before you lift a rule, know what it changes:
 
 ## Agents
 
+Each page has the full mapping, what was tested on the real agent, and what the agent can't enforce.
+
 - [Claude Code](docs/agents/claude-code.md)
+- [Codex](docs/agents/codex.md)
+- [Grok Build](docs/agents/grok-build.md), formerly Cursor: the terminal tool and the Agents Window. Start it with `grok --sandbox polyperm`, because a repository can't switch Grok's sandbox on by itself.
 
 ## Development
 

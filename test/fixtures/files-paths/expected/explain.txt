@@ -1,145 +1,240 @@
-polyperm explain — 2 agents, 15 rules
+polyperm explain — 3 agents, 15 rules
 
-Claude Code    4 enforced · 12 best-effort
-Codex          4 enforced · 10 best-effort · 2 not possible
+Claude Code      4 enforced · 12 best-effort
+Codex            4 enforced · 10 best-effort · 2 not possible
+Grok Build       4 enforced · 12 best-effort
+Agents Window    1 prompt-only · 15 not possible
 
 Not fully enforced:
   deny  read    .env
-        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
-                                   that name the file (cat, sed, tee). A script, or a
-                                   search such as "grep -r", can still reach it unless
-                                   the sandbox is on.
-        Codex        best-effort   The sandbox stops every command Codex runs from
-                                   reading this path (and from writing it). Codex
-                                   expands a deny glob when each command starts, so a
-                                   matching file that the command creates itself isn't
-                                   covered. Codex can ask you to rerun a blocked command
-                                   outside the sandbox, and the rule doesn't apply
-                                   there. Set agents.codex.sandbox_escalation: false to
-                                   make it a hard limit.
+        Claude Code    best-effort   Applies to Claude's file tools and to Bash commands
+                                     that name the file (cat, sed, tee). A script, or a
+                                     search such as "grep -r", can still reach it unless
+                                     the sandbox is on.
+        Codex          best-effort   The sandbox stops every command Codex runs from
+                                     reading this path (and from writing it). Codex
+                                     expands a deny glob when each command starts, so a
+                                     matching file that the command creates itself isn't
+                                     covered. Codex can ask you to rerun a blocked
+                                     command outside the sandbox, and the rule doesn't
+                                     apply there. Set agents.codex.sandbox_escalation:
+                                     false to make it a hard limit.
+        Grok Build     best-effort   Applies to Grok's file tools and to shell commands
+                                     that name the file (cat, sed, cp). A script that
+                                     opens the file itself, or a search such as "grep
+                                     -r" in always-approve mode, isn't stopped. Start
+                                     Grok with `grok --sandbox polyperm` to block those
+                                     at the OS level too. On Linux, a matching file
+                                     created later in the session isn't covered.
+        Agents Window  not possible  The Agents Window has no file rules in this file.
   deny  read    .env.*
-        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
-                                   that name the file (cat, sed, tee). A script, or a
-                                   search such as "grep -r", can still reach it unless
-                                   the sandbox is on.
-        Codex        best-effort   The sandbox stops every command Codex runs from
-                                   reading this path (and from writing it). Codex
-                                   expands a deny glob when each command starts, so a
-                                   matching file that the command creates itself isn't
-                                   covered. Codex can ask you to rerun a blocked command
-                                   outside the sandbox, and the rule doesn't apply
-                                   there. Set agents.codex.sandbox_escalation: false to
-                                   make it a hard limit.
+        Claude Code    best-effort   Applies to Claude's file tools and to Bash commands
+                                     that name the file (cat, sed, tee). A script, or a
+                                     search such as "grep -r", can still reach it unless
+                                     the sandbox is on.
+        Codex          best-effort   The sandbox stops every command Codex runs from
+                                     reading this path (and from writing it). Codex
+                                     expands a deny glob when each command starts, so a
+                                     matching file that the command creates itself isn't
+                                     covered. Codex can ask you to rerun a blocked
+                                     command outside the sandbox, and the rule doesn't
+                                     apply there. Set agents.codex.sandbox_escalation:
+                                     false to make it a hard limit.
+        Grok Build     best-effort   Applies to Grok's file tools and to shell commands
+                                     that name the file (cat, sed, cp). A script that
+                                     opens the file itself, or a search such as "grep
+                                     -r" in always-approve mode, isn't stopped. Start
+                                     Grok with `grok --sandbox polyperm` to block those
+                                     at the OS level too. On Linux, a matching file
+                                     created later in the session isn't covered.
+        Agents Window  not possible  The Agents Window has no file rules in this file.
   deny  read    secrets/**   (Team secrets)
-        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
-                                   that name the file (cat, sed, tee). A script, or a
-                                   search such as "grep -r", can still reach it unless
-                                   the sandbox is on.
-        Codex        best-effort   The sandbox stops every command Codex runs from
-                                   reading this path (and from writing it). Codex can
-                                   ask you to rerun a blocked command outside the
-                                   sandbox, and the rule doesn't apply there. Set
-                                   agents.codex.sandbox_escalation: false to make it a
-                                   hard limit.
+        Claude Code    best-effort   Applies to Claude's file tools and to Bash commands
+                                     that name the file (cat, sed, tee). A script, or a
+                                     search such as "grep -r", can still reach it unless
+                                     the sandbox is on.
+        Codex          best-effort   The sandbox stops every command Codex runs from
+                                     reading this path (and from writing it). Codex can
+                                     ask you to rerun a blocked command outside the
+                                     sandbox, and the rule doesn't apply there. Set
+                                     agents.codex.sandbox_escalation: false to make it a
+                                     hard limit.
+        Grok Build     best-effort   Applies to Grok's file tools and to shell commands
+                                     that name the file (cat, sed, cp). A script that
+                                     opens the file itself, or a search such as "grep
+                                     -r" in always-approve mode, isn't stopped. Start
+                                     Grok with `grok --sandbox polyperm` to block those
+                                     at the OS level too.
+        Agents Window  not possible  The Agents Window has no file rules in this file.
   deny  read    **/*.pem
-        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
-                                   that name the file (cat, sed, tee). A script, or a
-                                   search such as "grep -r", can still reach it unless
-                                   the sandbox is on.
-        Codex        best-effort   The sandbox stops every command Codex runs from
-                                   reading this path (and from writing it). Codex
-                                   expands a deny glob when each command starts, so a
-                                   matching file that the command creates itself isn't
-                                   covered. Codex can ask you to rerun a blocked command
-                                   outside the sandbox, and the rule doesn't apply
-                                   there. Set agents.codex.sandbox_escalation: false to
-                                   make it a hard limit.
+        Claude Code    best-effort   Applies to Claude's file tools and to Bash commands
+                                     that name the file (cat, sed, tee). A script, or a
+                                     search such as "grep -r", can still reach it unless
+                                     the sandbox is on.
+        Codex          best-effort   The sandbox stops every command Codex runs from
+                                     reading this path (and from writing it). Codex
+                                     expands a deny glob when each command starts, so a
+                                     matching file that the command creates itself isn't
+                                     covered. Codex can ask you to rerun a blocked
+                                     command outside the sandbox, and the rule doesn't
+                                     apply there. Set agents.codex.sandbox_escalation:
+                                     false to make it a hard limit.
+        Grok Build     best-effort   Applies to Grok's file tools and to shell commands
+                                     that name the file (cat, sed, cp). A script that
+                                     opens the file itself, or a search such as "grep
+                                     -r" in always-approve mode, isn't stopped. Start
+                                     Grok with `grok --sandbox polyperm` to block those
+                                     at the OS level too. On Linux, a matching file
+                                     created later in the session isn't covered.
+        Agents Window  not possible  The Agents Window has no file rules in this file.
   deny  read    ~/.ssh/**
-        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
-                                   that name the file (cat, sed, tee). A script, or a
-                                   search such as "grep -r", can still reach it unless
-                                   the sandbox is on.
-        Codex        best-effort   The sandbox stops every command Codex runs from
-                                   reading this path (and from writing it). Codex can
-                                   ask you to rerun a blocked command outside the
-                                   sandbox, and the rule doesn't apply there. Set
-                                   agents.codex.sandbox_escalation: false to make it a
-                                   hard limit.
+        Claude Code    best-effort   Applies to Claude's file tools and to Bash commands
+                                     that name the file (cat, sed, tee). A script, or a
+                                     search such as "grep -r", can still reach it unless
+                                     the sandbox is on.
+        Codex          best-effort   The sandbox stops every command Codex runs from
+                                     reading this path (and from writing it). Codex can
+                                     ask you to rerun a blocked command outside the
+                                     sandbox, and the rule doesn't apply there. Set
+                                     agents.codex.sandbox_escalation: false to make it a
+                                     hard limit.
+        Grok Build     best-effort   Applies to Grok's file tools and to shell commands
+                                     that name the file (cat, sed, cp). A script that
+                                     opens the file itself, or a search such as "grep
+                                     -r" in always-approve mode, isn't stopped. Start
+                                     Grok with `grok --sandbox polyperm` to block those
+                                     at the OS level too.
+        Agents Window  not possible  The Agents Window has no file rules in this file.
   deny  read    //etc/shadow
-        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
-                                   that name the file (cat, sed, tee). A script, or a
-                                   search such as "grep -r", can still reach it unless
-                                   the sandbox is on.
-        Codex        best-effort   The sandbox stops every command Codex runs from
-                                   reading this path (and from writing it). Codex can
-                                   ask you to rerun a blocked command outside the
-                                   sandbox, and the rule doesn't apply there. Set
-                                   agents.codex.sandbox_escalation: false to make it a
-                                   hard limit.
+        Claude Code    best-effort   Applies to Claude's file tools and to Bash commands
+                                     that name the file (cat, sed, tee). A script, or a
+                                     search such as "grep -r", can still reach it unless
+                                     the sandbox is on.
+        Codex          best-effort   The sandbox stops every command Codex runs from
+                                     reading this path (and from writing it). Codex can
+                                     ask you to rerun a blocked command outside the
+                                     sandbox, and the rule doesn't apply there. Set
+                                     agents.codex.sandbox_escalation: false to make it a
+                                     hard limit.
+        Grok Build     best-effort   Applies to Grok's file tools and to shell commands
+                                     that name the file (cat, sed, cp). A script that
+                                     opens the file itself, or a search such as "grep
+                                     -r" in always-approve mode, isn't stopped. Start
+                                     Grok with `grok --sandbox polyperm` to block those
+                                     at the OS level too.
+        Agents Window  not possible  The Agents Window has no file rules in this file.
   deny  read    C:\Users\dev\.aws\credentials
-        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
-                                   that name the file (cat, sed, tee). A script, or a
-                                   search such as "grep -r", can still reach it unless
-                                   the sandbox is on.
-        Codex        not possible  Codex on Linux and macOS rejects the whole permission
-                                   profile if it contains a Windows drive path, so
-                                   Polyperm leaves it out. Use a ~/ path if it lives in
-                                   the home folder.
+        Claude Code    best-effort   Applies to Claude's file tools and to Bash commands
+                                     that name the file (cat, sed, tee). A script, or a
+                                     search such as "grep -r", can still reach it unless
+                                     the sandbox is on.
+        Codex          not possible  Codex on Linux and macOS rejects the whole
+                                     permission profile if it contains a Windows drive
+                                     path, so Polyperm leaves it out. Use a ~/ path if
+                                     it lives in the home folder.
+        Grok Build     best-effort   Applies to Grok's file tools and to shell commands
+                                     that name the file (cat, sed, cp). A script that
+                                     opens the file itself, or a search such as "grep
+                                     -r" in always-approve mode, isn't stopped. Grok has
+                                     no file sandbox on Windows, so there is no profile
+                                     entry for a drive path.
+        Agents Window  not possible  The Agents Window has no file rules in this file.
   ask   read    config/production.json
-        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
-                                   that name the file (cat, sed, tee). A script, or a
-                                   search such as "grep -r", can still reach it unless
-                                   the sandbox is on.
-        Codex        best-effort   The sandbox stops every command Codex runs from
-                                   reading this path (and from writing it). Codex has no
-                                   file prompt: it blocks the command, then asks you
-                                   before running it outside the sandbox. Codex can ask
-                                   you to rerun a blocked command outside the sandbox,
-                                   and the rule doesn't apply there. Set
-                                   agents.codex.sandbox_escalation: false to make it a
-                                   hard limit.
+        Claude Code    best-effort   Applies to Claude's file tools and to Bash commands
+                                     that name the file (cat, sed, tee). A script, or a
+                                     search such as "grep -r", can still reach it unless
+                                     the sandbox is on.
+        Codex          best-effort   The sandbox stops every command Codex runs from
+                                     reading this path (and from writing it). Codex has
+                                     no file prompt: it blocks the command, then asks
+                                     you before running it outside the sandbox. Codex
+                                     can ask you to rerun a blocked command outside the
+                                     sandbox, and the rule doesn't apply there. Set
+                                     agents.codex.sandbox_escalation: false to make it a
+                                     hard limit.
+        Grok Build     best-effort   Applies to Grok's file tools and to shell commands
+                                     that name the file (cat, sed, cp). A script that
+                                     opens the file itself, or a search such as "grep
+                                     -r" in always-approve mode, isn't stopped.
+                                     Always-approve mode skips this question for Grok's
+                                     own file tools.
+        Agents Window  not possible  The Agents Window has no file rules in this file.
   deny  write   .github/workflows/**   (CI changes go through review)
-        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
-                                   that name the file (cat, sed, tee). A script, or a
-                                   search such as "grep -r", can still reach it unless
-                                   the sandbox is on.
-        Codex        best-effort   The sandbox makes this path read-only for every
-                                   command Codex runs. Codex can ask you to rerun a
-                                   blocked command outside the sandbox, and the rule
-                                   doesn't apply there. Set
-                                   agents.codex.sandbox_escalation: false to make it a
-                                   hard limit.
+        Claude Code    best-effort   Applies to Claude's file tools and to Bash commands
+                                     that name the file (cat, sed, tee). A script, or a
+                                     search such as "grep -r", can still reach it unless
+                                     the sandbox is on.
+        Codex          best-effort   The sandbox makes this path read-only for every
+                                     command Codex runs. Codex can ask you to rerun a
+                                     blocked command outside the sandbox, and the rule
+                                     doesn't apply there. Set
+                                     agents.codex.sandbox_escalation: false to make it a
+                                     hard limit.
+        Grok Build     best-effort   Applies to Grok's file tools and to shell commands
+                                     that name the file (cat, sed, cp). A script that
+                                     opens the file itself, or a search such as "grep
+                                     -r" in always-approve mode, isn't stopped. Grok's
+                                     sandbox can't make a path inside the repository
+                                     read-only, so it doesn't close this gap.
+        Agents Window  not possible  The Agents Window has no file rules in this file.
   deny  write   **/migrations/*.sql
-        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
-                                   that name the file (cat, sed, tee). A script, or a
-                                   search such as "grep -r", can still reach it unless
-                                   the sandbox is on.
-        Codex        not possible  Codex can block a glob completely (deny), but can't
-                                   make a glob read-only, so writes to it aren't
-                                   limited. Use a directory or exact path, or add it to
-                                   files.read.deny.
+        Claude Code    best-effort   Applies to Claude's file tools and to Bash commands
+                                     that name the file (cat, sed, tee). A script, or a
+                                     search such as "grep -r", can still reach it unless
+                                     the sandbox is on.
+        Codex          not possible  Codex can block a glob completely (deny), but can't
+                                     make a glob read-only, so writes to it aren't
+                                     limited. Use a directory or exact path, or add it
+                                     to files.read.deny.
+        Grok Build     best-effort   Applies to Grok's file tools and to shell commands
+                                     that name the file (cat, sed, cp). A script that
+                                     opens the file itself, or a search such as "grep
+                                     -r" in always-approve mode, isn't stopped. Grok's
+                                     sandbox can't make a path inside the repository
+                                     read-only, so it doesn't close this gap.
+        Agents Window  not possible  The Agents Window has no file rules in this file.
   ask   write   package.json
-        Claude Code  best-effort   Applies to Claude's file tools and to Bash commands
-                                   that name the file (cat, sed, tee). A script, or a
-                                   search such as "grep -r", can still reach it unless
-                                   the sandbox is on.
-        Codex        best-effort   Written for "package.json" at the repository root
-                                   only: Codex can make a path read-only, but not by
-                                   glob, so copies deeper in the tree stay writable.
-                                   Codex has no file prompt: it blocks the command, then
-                                   asks you before running it outside the sandbox. Codex
-                                   can ask you to rerun a blocked command outside the
-                                   sandbox, and the rule doesn't apply there. Set
-                                   agents.codex.sandbox_escalation: false to make it a
-                                   hard limit.
+        Claude Code    best-effort   Applies to Claude's file tools and to Bash commands
+                                     that name the file (cat, sed, tee). A script, or a
+                                     search such as "grep -r", can still reach it unless
+                                     the sandbox is on.
+        Codex          best-effort   Written for "package.json" at the repository root
+                                     only: Codex can make a path read-only, but not by
+                                     glob, so copies deeper in the tree stay writable.
+                                     Codex has no file prompt: it blocks the command,
+                                     then asks you before running it outside the
+                                     sandbox. Codex can ask you to rerun a blocked
+                                     command outside the sandbox, and the rule doesn't
+                                     apply there. Set agents.codex.sandbox_escalation:
+                                     false to make it a hard limit.
+        Grok Build     best-effort   Applies to Grok's file tools and to shell commands
+                                     that name the file (cat, sed, cp). A script that
+                                     opens the file itself, or a search such as "grep
+                                     -r" in always-approve mode, isn't stopped.
+                                     Always-approve mode skips this question for Grok's
+                                     own file tools.
+        Agents Window  not possible  The Agents Window has no file rules in this file.
   unmatched: ask
-        Claude Code  best-effort   Claude Code asks by default, but runs file reads in
-                                   the working directory and its built-in read-only
-                                   commands (ls, cat, grep, read-only git) without
-                                   asking.
-        Codex        best-effort   Codex runs commands no rule covers inside the sandbox
-                                   without asking. It asks only when a command needs
-                                   more than the sandbox allows.
+        Claude Code    best-effort   Claude Code asks by default, but runs file reads in
+                                     the working directory and its built-in read-only
+                                     commands (ls, cat, grep, read-only git) without
+                                     asking.
+        Codex          best-effort   Codex runs commands no rule covers inside the
+                                     sandbox without asking. It asks only when a command
+                                     needs more than the sandbox allows.
+        Grok Build     best-effort   Grok asks in Ask mode, but its terminal starts in
+                                     Auto-review mode, where a classifier approves what
+                                     it judges safe. Read-only commands never ask.
+        Agents Window  prompt-only   Each person's run mode decides. A repository can't
+                                     set it.
+  allow read    docs/**
+        Agents Window  not possible  The Agents Window has no file rules in this file.
+  allow write   src/**
+        Agents Window  not possible  The Agents Window has no file rules in this file.
+  allow write   ./tests/**
+        Agents Window  not possible  The Agents Window has no file rules in this file.
+  allow write   /docs/
+        Agents Window  not possible  The Agents Window has no file rules in this file.
 
 Notes:
   - Claude Code reads .claude/settings.json from the folder it starts in. Start it from
@@ -151,3 +246,11 @@ Notes:
   - If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with
     --sandbox, Codex uses that instead of the polyperm profile, and the file and network
     rules don't apply.
+  - Grok applies .grok/config.toml only after you trust this folder. Until then none of
+    these rules apply, deny rules included.
+  - A repository can't switch Grok's sandbox on. Start Grok from the repository root
+    with `grok --sandbox polyperm`; Linux needs bubblewrap installed, and Windows has no
+    sandbox.
+  - Grok also reads .claude/settings.json. The deny and ask rules are the same, but Grok
+    takes an exact allow there, such as Bash(git status), to cover longer commands that
+    start with it.

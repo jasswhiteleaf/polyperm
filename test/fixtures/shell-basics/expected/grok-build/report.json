@@ -1,0 +1,134 @@
+{
+  "gaps": [
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "rm -rf *",
+        "source": "polyperm.yaml",
+        "why": "Use git clean or delete files one by one"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(rm -rf *)",
+        "Bash([r]m -rf)"
+      ],
+      "reason": "Grok checks every command in a chain or pipe, and looks through sudo, env, xargs and bash -c, but it matches text: eval \"rm -rf\", a script file that runs it, or the same flags in another order wouldn't match."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "sudo *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(sudo *)",
+        "Bash([s]udo)"
+      ],
+      "reason": "Grok checks every command in a chain or pipe, and looks through sudo, env, xargs and bash -c, but it matches text: eval \"sudo\", a script file that runs it, or the same flags in another order wouldn't match."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "deny",
+        "pattern": "git push --force *",
+        "source": "polyperm.yaml"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(git push --force *)",
+        "Bash([g]it push --force)"
+      ],
+      "reason": "Grok checks every command in a chain or pipe, and looks through sudo, env, xargs and bash -c, but it matches text: eval \"git push --force\", a script file that runs it, or the same flags in another order wouldn't match."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "ask",
+        "pattern": "git push *",
+        "source": "polyperm.yaml",
+        "why": "Pushes leave your machine"
+      },
+      "level": "best-effort",
+      "native": [
+        "Bash(git push *)",
+        "Bash([g]it push)"
+      ],
+      "reason": "Grok asks even in always-approve mode, but it matches text: eval \"git push\", a script file that runs it, or the same flags in another order wouldn't trigger this question."
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "npm run *",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(npm run *)",
+        "Bash([n]pm run)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git status",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash([g]it status)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "git diff *",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(git diff *)",
+        "Bash([g]it diff)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "rule": {
+        "domain": "shell",
+        "action": "allow",
+        "pattern": "make *",
+        "source": "polyperm.yaml"
+      },
+      "level": "enforced",
+      "native": [
+        "Bash(make *)",
+        "Bash([m]ake)"
+      ]
+    },
+    {
+      "target": "grok-build",
+      "setting": "unmatched: ask",
+      "native": [],
+      "level": "best-effort",
+      "reason": "Grok asks in Ask mode, but its terminal starts in Auto-review mode, where a classifier approves what it judges safe. Read-only commands never ask."
+    }
+  ],
+  "notes": [
+    "Grok applies .grok/config.toml only after you trust this folder. Until then none of these rules apply, deny rules included.",
+    "Grok also reads .claude/settings.json. The deny and ask rules are the same, but Grok takes an exact allow there, such as Bash(git status), to cover longer commands that start with it."
+  ],
+  "diagnostics": [],
+  "skippedTargets": []
+}

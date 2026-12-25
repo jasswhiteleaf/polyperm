@@ -7,7 +7,11 @@ export const AGENT_NAMES: Record<string, string> = {
   claude: "Claude Code",
   codex: "Codex",
   "grok-build": "Grok Build",
+  "agents-window": "Agents Window",
 };
+
+/** The Agents Window is a second surface of Grok Build, not an agent of its own. */
+const PART_OF: Record<string, string> = { "agents-window": "grok-build" };
 
 const LEVEL_TEXT: Record<Level, string> = {
   enforced: "enforced",
@@ -42,7 +46,7 @@ export function removedLines(result: CompileResult): string[] {
 }
 
 function pick(result: CompileResult, agent?: string) {
-  return result.byTarget.filter((t) => !agent || t.target === agent);
+  return result.byTarget.filter((t) => !agent || t.target === agent || PART_OF[t.target] === agent);
 }
 
 function counts(gaps: Gap[]): Partial<Record<Level, number>> {
@@ -107,7 +111,8 @@ export function explainText(result: CompileResult, opts: ExplainOptions = {}): s
   const width = opts.width ?? 88;
   const targets = pick(result, opts.agent);
   const out: string[] = [];
-  out.push(`polyperm explain — ${targets.length} agent${targets.length === 1 ? "" : "s"}, ${result.policy.rules.length} rules`, "");
+  const agents = targets.filter((t) => !PART_OF[t.target]).length;
+  out.push(`polyperm explain — ${agents} agent${agents === 1 ? "" : "s"}, ${result.policy.rules.length} rules`, "");
   out.push(...summaryLines(result, opts));
 
   // Group by rule (or setting), keeping policy order.

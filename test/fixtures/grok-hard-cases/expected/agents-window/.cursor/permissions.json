@@ -1,0 +1,9 @@
+{
+  "terminalAllowlist": [
+    "git status"
+  ],
+  "mcpAllowlist": [
+    "github:get_*",
+    "github:list_repos"
+  ]
+}

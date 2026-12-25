@@ -1,0 +1,7 @@
+{
+  "mcpAllowlist": [
+    "github:get_*",
+    "github:list_*",
+    "github:search_*"
+  ]
+}

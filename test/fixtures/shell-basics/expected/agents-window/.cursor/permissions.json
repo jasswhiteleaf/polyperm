@@ -1,0 +1,8 @@
+{
+  "terminalAllowlist": [
+    "npm run",
+    "git status",
+    "git diff",
+    "make"
+  ]
+}

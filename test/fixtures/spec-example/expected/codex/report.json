@@ -584,7 +584,5 @@
     "If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with --sandbox, Codex uses that instead of the polyperm profile, and the file and network rules don't apply."
   ],
   "diagnostics": [],
-  "skippedTargets": [
-    "grok-build"
-  ]
+  "skippedTargets": []
 }

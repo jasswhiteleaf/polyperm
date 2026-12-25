@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compile, writeFiles } from "../src/compile.js";
 import { explainJson, explainText } from "../src/explain/index.js";
-import { hostMatches, pathMatches, shellMatches } from "../src/match/index.js";
+import { globsIntersect, hostMatches, pathMatches, shellMatches } from "../src/match/index.js";
 import { PolicyError, loadPolicy } from "../src/policy/load.js";
 import { policyJsonSchema } from "../src/schema/json-schema.js";
 import { claudePath, mcpRule } from "../src/targets/claude/rules.js";
@@ -244,19 +244,19 @@ describe("loading and merging", () => {
   });
 
   it("strict warns about a preset deny an agent can't express, and fails on the team's own", () => {
-    const preset = compile({ root: repo({ "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\n" }), strict: true });
+    const preset = compile({ root: repo({ "polyperm.yaml": "version: 1\ntargets: [claude, codex]\nextends: [polyperm:safe-default]\n" }), strict: true });
     expect(preset.blockers).toEqual([]);
     const warned = preset.diagnostics.filter((d) => d.severity === "warning" && /--strict/.test(d.message));
     expect(warned.map((d) => /deny "([^"]+)"/.exec(d.message)![1])).toEqual(["sh *", "bash *", "zsh *"]);
     expect(warned.every((d) => /codex/.test(d.message))).toBe(true);
 
-    const own = compile({ root: repo({ "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\nshell:\n  deny: [sh *, dash *]\n" }), strict: true });
+    const own = compile({ root: repo({ "polyperm.yaml": "version: 1\ntargets: [claude, codex]\nextends: [polyperm:safe-default]\nshell:\n  deny: [sh *, dash *]\n" }), strict: true });
     expect(own.blockers).toEqual([
       '--strict: deny "sh *" (shell) can\'t be enforced at all in codex',
       '--strict: deny "dash *" (shell) can\'t be enforced at all in codex',
     ]);
 
-    const quiet = compile({ root: repo({ "polyperm.yaml": "version: 1\nextends: [polyperm:safe-default]\n" }) });
+    const quiet = compile({ root: repo({ "polyperm.yaml": "version: 1\ntargets: [claude, codex]\nextends: [polyperm:safe-default]\n" }) });
     expect(quiet.diagnostics.filter((d) => /--strict/.test(d.message))).toEqual([]);
   });
 
@@ -391,9 +391,11 @@ describe("compile safety", () => {
     expect(readFileSync(join(root, ".claude/settings.json"), "utf8")).toMatch(/^\{\n {4}"\$schema"/);
   });
 
-  it("reports targets that aren't built yet instead of pretending", () => {
+  it("writes every target when the policy names none", () => {
     const root = repo({ "polyperm.yaml": "version: 1\n" });
-    expect(compile({ root }).skippedTargets).toEqual(["grok-build"]);
+    const result = compile({ root });
+    expect(result.skippedTargets).toEqual([]);
+    expect(result.byTarget.map((t) => t.target)).toEqual(["claude", "codex", "grok-build", "agents-window"]);
   });
 });
 
@@ -455,5 +457,63 @@ describe("codex target pieces", () => {
       ".codex/config.toml": "[features]\nweb_search = true\n",
     });
     expect(compile({ root }).blockers.join("\n")).toMatch(/network_proxy = true/);
+  });
+});
+
+describe("grok-build target pieces", () => {
+  const policy = "version: 1\ntargets: [grok-build]\nshell:\n  allow: [npm test *, git *]\n  deny: [git push *]\nfiles:\n  read:\n    deny: [.env]\n";
+  const fileOf = (root: string, path: string) => compile({ root }).files.find((f) => f.path === path)?.text;
+
+  it("keeps a wildcard-free shell rule exact, since Grok reads one as a prefix", async () => {
+    const { bashRules } = await import("../src/targets/grok/patterns.js");
+    expect(bashRules("git status")).toEqual(["Bash([g]it status)"]);
+    expect(bashRules("git push *")).toEqual(["Bash(git push *)", "Bash([g]it push)"]);
+  });
+
+  it("keeps an allow off the Agents Window's list when it could run a denied command", () => {
+    const root = repo({ "polyperm.yaml": policy });
+    expect(JSON.parse(fileOf(root, ".cursor/permissions.json")!)).toEqual({ terminalAllowlist: ["npm test"] });
+  });
+
+  it("strict fails on team denies the Agents Window can't hold, until that file is switched off", () => {
+    const on = compile({ root: repo({ "polyperm.yaml": policy }), strict: true });
+    expect(on.blockers.join("\n")).toMatch(/deny "git push \*" .* agents-window.*agents_window: false/);
+    const off = compile({ root: repo({ "polyperm.yaml": `${policy}agents:\n  grok-build:\n    agents_window: false\n` }), strict: true });
+    expect(off.blockers).toEqual([]);
+    expect(off.files.map((f) => f.path)).toEqual([".grok/config.toml", ".grok/sandbox.toml"]);
+  });
+
+  it("writes nothing over a Grok file it can't merge safely", () => {
+    const cases: [string, string, RegExp][] = [
+      [".grok/config.toml", '[permission]\ndeny = ["Bash(curl *)"]\n', /already has its own \[permission\] rules/],
+      [".grok/config.toml", "[permission\n", /isn't valid TOML/],
+      [".grok/config.toml", "# >>> polyperm rules (generated from polyperm.yaml; edit that file, not this block)\n", /broken polyperm block/],
+      [".grok/sandbox.toml", '[profiles.polyperm]\nextends = "off"\n', /already defines \[profiles\.polyperm\]/],
+      [".cursor/permissions.json", "{ nope", /isn't valid JSON/],
+      [".cursor/permissions.json", "[]", /must hold an object/],
+    ];
+    for (const [path, text, message] of cases) {
+      const root = repo({ "polyperm.yaml": policy, [path]: text });
+      const result = compile({ root });
+      expect(result.blockers.join("\n"), path).toMatch(message);
+      expect(() => writeFiles(root, result)).toThrow();
+      expect(readFileSync(join(root, path), "utf8")).toBe(text);
+    }
+  });
+
+  it("changes nothing on a second compile, and drops its sandbox profile when no rule needs it", () => {
+    const root = repo({ "polyperm.yaml": policy, ".grok/sandbox.toml": '[profiles.mine]\nextends = "strict"\n' });
+    writeFiles(root, compile({ root }));
+    expect(compile({ root }).files.every((f) => f.unchanged)).toBe(true);
+    writeFileSync(join(root, "polyperm.yaml"), "version: 1\ntargets: [grok-build]\nshell:\n  deny: [sudo *]\n");
+    writeFiles(root, compile({ root }));
+    expect(readFileSync(join(root, ".grok/sandbox.toml"), "utf8")).toBe('[profiles.mine]\nextends = "strict"\n');
+  });
+
+  it("knows when two globs can match the same text", () => {
+    expect(globsIntersect("git *", "git push *")).toBe(true);
+    expect(globsIntersect("*_issue", "delete_*")).toBe(true);
+    expect(globsIntersect("get_*", "delete_*")).toBe(false);
+    expect(globsIntersect("npm test", "npm test *")).toBe(false);
   });
 });
