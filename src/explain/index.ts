@@ -7,6 +7,7 @@ export const AGENT_NAMES: Record<string, string> = {
   claude: "Claude Code",
   codex: "Codex",
   "grok-build": "Grok Build",
+  opencode: "OpenCode",
 };
 
 const LEVEL_TEXT: Record<Level, string> = {

@@ -7,6 +7,7 @@ import { CLAUDE_SETTINGS_PATH, compileClaude } from "./targets/claude/compile.js
 import { mergeClaudeSettings } from "./targets/claude/write.js";
 import { CODEX_CONFIG_PATH, CODEX_RULES_PATH, compileCodex } from "./targets/codex/compile.js";
 import { checkRulesFile, mergeCodexConfig, renderRules } from "./targets/codex/write.js";
+import { planOpenCode } from "./targets/opencode/write.js";
 
 export interface OutputFile {
   /** The target that owns this file. */
@@ -100,6 +101,13 @@ export function compile(opts: CompileOptions = {}): CompileResult {
       blockers.push(...merged.blockers);
       files.push({ target, path: CODEX_RULES_PATH, text: rulesText, unchanged: existingRules === rulesText });
       files.push({ target, path: CODEX_CONFIG_PATH, text: merged.text, unchanged: existingConfig === merged.text });
+      gaps.push(...result.gaps);
+      notes.push(...result.notes);
+      byTarget.push({ target, gaps: result.gaps, notes: result.notes });
+    } else if (target === "opencode") {
+      const { result, path, text, unchanged, blockers: found } = planOpenCode(root, policy, opts.force);
+      blockers.push(...found);
+      files.push({ target, path, text, unchanged });
       gaps.push(...result.gaps);
       notes.push(...result.notes);
       byTarget.push({ target, gaps: result.gaps, notes: result.notes });

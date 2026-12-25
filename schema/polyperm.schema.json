@@ -30,7 +30,8 @@
           "claude",
           "codex",
           "grok-build",
-          "cursor"
+          "cursor",
+          "opencode"
         ]
       }
     },
@@ -692,6 +693,16 @@
             "type": "string"
           },
           "additionalProperties": {}
+        },
+        "opencode": {
+          "type": "object",
+          "properties": {
+            "webfetch_hosts": {
+              "description": "Write network rules host by host for OpenCode's webfetch tool. Needs OpenCode 2 for everyone: OpenCode 1 refuses to start with it. Off by default, so webfetch gets one setting for every host.",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

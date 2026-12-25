@@ -269,7 +269,7 @@ Six weeks from Monday, Dec 28 to the Feb 4 launch. Each week ends with something
 | 5 | Jan 25 to Jan 31 | Dogfood on real repos, fix what breaks, write README and docs, invite 5 to 10 testers | 0.9 beta published; README GIF recorded |
 | 6 | Feb 1 to Feb 7 | Tester fixes, Windows path checks, Marketplace listing, launch posts drafted | 1.0 published Thursday, Feb 4; launch posts go out |
 
-After launch, in order: Copilot CLI wrapper script, Gemini CLI user-level policy, an optional Claude Code hook that closes the "text match only" gap, then OpenCode.
+After launch, in order: Copilot CLI wrapper script, Gemini CLI user-level policy, then an optional Claude Code hook that closes the "text match only" gap. OpenCode was on this list and moved into v1 (see [OpenCode](agents/opencode.md)).
 
 ## Sources
 

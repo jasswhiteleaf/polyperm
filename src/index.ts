@@ -11,5 +11,7 @@ export { importClaude } from "./targets/claude/import.js";
 export type { ImportResult } from "./targets/claude/import.js";
 export { compileCodex } from "./targets/codex/compile.js";
 export { mergeCodexConfig, renderRules } from "./targets/codex/write.js";
+export { compileOpenCode } from "./targets/opencode/compile.js";
+export { mergeOpenCodeConfig } from "./targets/opencode/write.js";
 export { explainJson, explainText } from "./explain/index.js";
 export type { ExplainJson, ExplainOptions } from "./explain/index.js";

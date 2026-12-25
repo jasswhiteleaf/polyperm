@@ -1,4 +1,4 @@
-import type { Action, CodexAgentOptions, TargetName } from "../schema/policy.js";
+import type { Action, CodexAgentOptions, OpenCodeAgentOptions, TargetName } from "../schema/policy.js";
 import {
   hostMatches,
   pathMatches,
@@ -43,6 +43,7 @@ export interface Policy {
     claude?: ClaudeOptions;
     codex?: CodexAgentOptions;
     "grok-build"?: Record<string, unknown>;
+    opencode?: OpenCodeAgentOptions;
   };
   /** Every file that went into the policy, in merge order. */
   sources: string[];

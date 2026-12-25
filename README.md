@@ -93,6 +93,7 @@ Before you lift a rule, know what it changes:
 ## Agents
 
 - [Claude Code](docs/agents/claude-code.md)
+- [OpenCode](docs/agents/opencode.md): add `opencode` to `targets`. It isn't there by default.
 
 ## Development
 

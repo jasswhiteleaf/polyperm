@@ -1,0 +1,25 @@
+polyperm explain — 1 agent, 1 rules
+
+OpenCode    1 enforced · 1 best-effort
+
+Not fully enforced:
+  deny  shell   rm -rf *
+        OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
+                                only as written, so "env rm -rf", bash -c "rm -rf" or a
+                                script file that runs it wouldn't match this rule.
+                                OpenCode has no sandbox to fall back on.
+
+Notes:
+  - Start OpenCode from the root of the git repository. OpenCode 2 matches paths from
+    the folder it starts in, and OpenCode 1 can't match paths with a folder in them
+    outside a git repository.
+  - OpenCode's --auto mode approves everything that would ask. Deny rules still hold.
+  - OpenCode 1 merges each person's own ~/.config/opencode/opencode.json into this file.
+    A pattern they also have there keeps its earlier place, so a broader rule here can
+    override it.
+  - OpenCode applies an agent's own rules after these, so they can loosen them. Check
+    the permissions of: writer.
+  - Kept "doom_loop", "task" in opencode.jsonc's permission block, which polyperm.yaml
+    has no rule for. Edit that file to change them.
+  - Removing 1 hand-written allow rule from opencode.jsonc that polyperm.yaml doesn't
+    have: bash: allow
