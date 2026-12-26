@@ -16,7 +16,7 @@ import { codexFsDecision, codexFsEntry, codexHostReachable, codexMcpDecision, co
 import { grokDecide, windowRuns } from "./grok.js";
 import { type OpenCodeAction, type OpenCodeConfig, decide as openCodeDecide, resource as openCodeResource } from "./opencode.js";
 import { type Location, locate, pathRuleMatches } from "./paths.js";
-import { CLAUDE_STRIPS, type ShellReading, bareWords, plainWords, readCommand, seenThrough, unwrap } from "./shell.js";
+import { CLAUDE_STRIPS, type ShellReading, bareWords, codexForcedRm, plainWords, readCommand, seenThrough, unwrap } from "./shell.js";
 
 /**
  * `polyperm test`: what each agent would decide for one command, file, host
@@ -305,12 +305,15 @@ function shellVerdict(ctx: Context, target: string, cmd: ShellReading, rule: Rul
 
   if (target === "codex") {
     const codex = compileCodex(ctx.policy);
+    const asksForRm = "Codex asks before any rm with a force flag. Saying yes runs it.";
     if (!cmd.codexSplits) {
-      return { outcome: "sandbox", reason: `Codex can't split this line, because of a character such as *, ~, $ or >, so it matches no shell rule. It runs inside the sandbox.` };
+      const unsplit = "Codex can't split this line, because of a character such as *, ~, $ or >, so it matches no shell rule.";
+      return all.some(codexForcedRm) ? { outcome: "ask", reason: `${unsplit} ${asksForRm}` } : { outcome: "sandbox", reason: `${unsplit} It runs inside the sandbox.` };
     }
     const decisions = cmd.parts.map((c) => codexShellDecision(codex.rules, c));
     if (decisions.includes("forbidden")) return { outcome: "deny" };
     if (decisions.includes("prompt")) return { outcome: "ask" };
+    if (cmd.parts.some((c, i) => decisions[i] === "sandboxed" && codexForcedRm(c))) return { outcome: "ask", reason: asksForRm };
     if (decisions.length && decisions.every((x) => x === "allow")) return { outcome: "allow", reason: "Runs outside the sandbox, because allow_runs_outside_sandbox is on." };
     return { outcome: "sandbox" };
   }

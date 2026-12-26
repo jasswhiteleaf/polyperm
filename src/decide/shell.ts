@@ -233,3 +233,22 @@ export function seenThrough(command: string): string[] {
 export function plainWords(command: string): string[] {
   return rawWords(command).map((w) => w.replace(/['"\\]/g, "")).filter(Boolean);
 }
+
+/**
+ * Codex asks before an `rm` with a force flag, whatever the rules say, unless
+ * a rule already decides. It looks inside lines it can't split too, but not
+ * past `timeout`, `command`, `xargs` or `\rm`. Tested on Codex 0.177.4,
+ * Dec 26, 2026. When unsure this says no: "asks" would sound safer than what
+ * may happen.
+ */
+export function codexForcedRm(command: string): boolean {
+  let words = rawWords(command);
+  while (/^[A-Za-z_]\w*=/.test(words[0] ?? "")) words = words.slice(1);
+  if (unquote(words[0] ?? "") === "env") {
+    words = words.slice(1);
+    while (/^[A-Za-z_]\w*=/.test(words[0] ?? "")) words = words.slice(1);
+  }
+  if (!/^(?:[\w./-]*\/)?rm$/.test(unquote(words[0] ?? ""))) return false;
+  const end = words.indexOf("--");
+  return words.slice(1, end === -1 ? undefined : end).some((w) => /^(?:--force|-[A-Za-z]*f[A-Za-z]*)$/.test(unquote(w)));
+}

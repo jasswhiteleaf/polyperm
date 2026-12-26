@@ -84,7 +84,10 @@ describe("polyperm test: commands", () => {
     }
     // Codex splits only plain words.
     expect(t.outcomes("ls && rm -rf x").codex).toBe("deny");
-    expect(t.outcomes("rm -rf *").codex).toBe("sandbox");
+    expect(t.outcomes("git push $X").codex).toBe("sandbox");
+    // Codex 0.177.4 has its own check for a forced rm, which asks.
+    for (const c of ["rm -rf *", "A=1 rm -rf x", "echo $(rm -rf x)", "rm -f x"]) expect(t.outcomes(c).codex, c).toBe("ask");
+    for (const c of ["rm -r *", "timeout 5 rm -rf *", "\\\\rm -rf *", "rm -- -f *"]) expect(t.outcomes(c).codex, c).toBe("sandbox");
   });
 
   it("allows a chain only when every part is allowed", () => {
@@ -98,7 +101,7 @@ describe("polyperm test: commands", () => {
   it("marks an agent that is looser than the policy", () => {
     const agents = t.test("rm -rf *")[0]!.answers[0]!.agents;
     expect(agents.filter((a) => a.looser).map((a) => a.target)).toEqual(["codex", "agents-window"]);
-    expect(testText(t.test("rm -rf *"))).toMatch(/Codex +runs in sandbox +LOOSER than your policy\. Codex can't split/);
+    expect(testText(t.test("rm -rf *"))).toMatch(/Codex +asks +LOOSER than your policy\. Codex can't split/);
   });
 
   it("doesn't pass a command that names a denied file or host", () => {

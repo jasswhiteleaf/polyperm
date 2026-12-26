@@ -31,9 +31,10 @@ $ polyperm test "cd build && rm -rf *"
   Your policy    deny             deny shell "rm -rf *" from polyperm:safe-default (Use
                                   git clean, or delete files one by one)
   Claude Code    blocked          best-effort
-  Codex          runs in sandbox  LOOSER than your policy. Codex can't split this line,
+  Codex          asks             LOOSER than your policy. Codex can't split this line,
                                   because of a character such as *, ~, $ or >, so it
-                                  matches no shell rule. It runs inside the sandbox.
+                                  matches no shell rule. Codex asks before any rm with a
+                                  force flag. Saying yes runs it.
   Grok Build     blocked          best-effort
 ```
 
