@@ -419,7 +419,7 @@ function fileAnswer(ctx: Context, domain: "files.read" | "files.write", text: st
 function openCodeFile(ctx: Context, read: boolean, loc: Location): Verdict {
   const strength: Record<OpenCodeAction, number> = { allow: 0, ask: 1, deny: 2 };
   const answers = (["v1", "v2"] as const).map((version) => {
-    const value = openCodeResource(loc.spellings[0]!, version, ctx.root, ctx.home);
+    const value = openCodeResource(/^[A-Za-z]:/.test(loc.absolute) && !loc.inside ? loc.absolute : loc.spellings[0]!, version, ctx.root, ctx.home);
     const own = openCodeDecide(ctx.openCode, read ? "read" : "edit", value, ctx.home);
     if (loc.inside) return own;
     // It checks the folder first when a file is outside the project, and asks by default.

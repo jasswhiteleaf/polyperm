@@ -37,7 +37,8 @@ export function resource(value: string, version: Version, root = ROOT, home = HO
   const outside = /^(\/\/|~\/|[A-Za-z]:\/)/.test(v);
   const abs = v.startsWith("//") ? v.slice(1) : outside ? expand(v, home) : posix.join(root, v);
   if (outside && version !== "v1") return abs;
-  if (/^[A-Za-z]:/.test(abs)) return `../../${abs.slice(3)}`; // same drive
+  const drive = (p: string) => /^[A-Za-z]:/.exec(p)?.[0].toLowerCase();
+  if (outside && drive(abs) && drive(abs) !== drive(root)) return `../../${abs.slice(3)}`;
   return posix.relative(version === "v2-subfolder" ? `${root}/pkg` : root, abs) || ".";
 }
 

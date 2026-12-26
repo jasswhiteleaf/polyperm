@@ -5,6 +5,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { compile } from "../src/compile.js";
 import { type Outcome, type TestKind, guessKinds, testInput, testText } from "../src/decide/index.js";
+import { resource } from "../src/decide/opencode.js";
 import { bareWords, readCommand, seenThrough } from "../src/decide/shell.js";
 
 const ALL = "targets: [claude, codex, grok-build, opencode]\n";
@@ -174,6 +175,14 @@ mcp:
     expect(t.outcomes("github:delete_repo")).toMatchObject({ claude: "deny", codex: "depends", "grok-build": "deny", opencode: "deny" });
     expect(t.outcomes("github:get_issue")).toMatchObject({ claude: "allow", "grok-build": "allow", opencode: "allow", "agents-window": "allow" });
     expect(() => t.test("github", "mcp")).toThrow(/server:tool/);
+  });
+});
+
+describe("OpenCode's name for a file on Windows", () => {
+  it("is relative to the repository on the same drive", () => {
+    expect(resource("src/a.ts", "v1", "C:/work/repo", "C:/Users/me")).toBe("src/a.ts");
+    expect(resource("~/.ssh/id", "v1", "C:/work/repo", "C:/Users/me")).toBe("../../Users/me/.ssh/id");
+    expect(resource("~/.ssh/id", "v2", "C:/work/repo", "C:/Users/me")).toBe("C:/Users/me/.ssh/id");
   });
 });
 
