@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { compile, writeFiles } from "../src/compile.js";
 import { compileCodex } from "../src/targets/codex/compile.js";
-import { codexShellDecision } from "./helpers/codex-eval.js";
+import { codexShellDecision } from "../src/decide/codex.js";
 import { fixtureNames, stageFixture } from "./helpers/fixture.js";
 
 /**

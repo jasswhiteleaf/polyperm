@@ -46,3 +46,8 @@ jobs:
           diff "$dir/.grok/sandbox.toml" test/fixtures/spec-example/expected/grok-build/.grok/sandbox.toml
           diff "$dir/.cursor/permissions.json" test/fixtures/spec-example/expected/agents-window/.cursor/permissions.json
           node dist/cli.js explain --root "$dir" > /dev/null
+          node dist/cli.js check --root "$dir"
+          node dist/cli.js test --root "$dir" "sudo ls" | grep -E "Claude Code +blocked"
+          echo '{}' > "$dir/.claude/settings.json"
+          if node dist/cli.js check --root "$dir"; then echo "check missed a hand edit"; exit 1; fi
+          node dist/cli.js init --yes --root "$(mktemp -d)"

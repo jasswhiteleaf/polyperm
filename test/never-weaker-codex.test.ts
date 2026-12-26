@@ -10,7 +10,7 @@ import { sampleFor } from "../src/match/index.js";
 import { PolicyError } from "../src/policy/load.js";
 import { type Rule, ruleMatches } from "../src/policy/model.js";
 import { compileCodex } from "../src/targets/codex/compile.js";
-import { codexFsDecision, codexHostReachable, codexMcpDecision, codexShellDecision, probePath } from "./helpers/codex-eval.js";
+import { codexFsDecision, codexHostReachable, codexMcpDecision, codexShellDecision, probePath } from "../src/decide/codex.js";
 
 /**
  * Never weaker, for Codex. For random policies:

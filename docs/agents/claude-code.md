@@ -99,6 +99,8 @@ Run `node scripts/verify-claude-code/verify.mjs` to repeat these checks. It star
 
 **Bash deny with pipes and chains.** Claude Code checks every command in a chain (`&&`, `||`, `;`), a pipe, and `$(...)` on its own, and it sees through `/usr/bin/rm`, `command`, `env`, `timeout`, `nice`, `xargs` and `bash -c "..."`. With `Bash(rm *)` denied, all of these were blocked. These still ran: `eval "rm ..."`, `echo "rm ..." | sh`, and a script file that runs `rm`. A bare `Bash(sh)` blocked `... | sh`, `... | /bin/sh`, `... | env sh` and `true && sh`, but not `sh -c`, `sh -s` or `sh script.sh`. `Bash(sh *)` blocked all of them, and the bare `sh` too.
 
+An exact deny holds however the command is dressed up (2.1.358, Dec 26, 2026): with `Bash(touch zz)` denied, `touch zz > out`, `touch 'zz'`, `(touch zz)`, `A=1 touch zz`, `sudo touch zz` and `if true; then touch zz; fi` were all blocked. The docs promise less than this: they say a deny on `rm` doesn't stop `/bin/rm` or `bash -c`, so `polyperm test` says when an answer rests on it.
+
 **Edit path patterns.** Paths are matched like gitignore:
 
 | Rule in `deny` | `docs/a.md` | `docs/sub/b.md` | `x/docs/c.md` |

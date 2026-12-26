@@ -7,8 +7,9 @@ import { stringify } from "yaml";
 import { compile } from "../src/compile.js";
 import { PolicyError } from "../src/policy/load.js";
 import { sampleFor } from "../src/match/index.js";
+import { pathRuleMatches } from "../src/decide/paths.js";
 import { ACTION_STRENGTH, type Domain, type Rule, ruleMatches } from "../src/policy/model.js";
-import { type Decision, type Probe, claudeDecide } from "./helpers/claude-eval.js";
+import { type Decision, type Probe, claudeDecide } from "../src/decide/claude.js";
 
 /**
  * Never weaker: whatever the policy, a compiled target never lets through
@@ -124,7 +125,7 @@ describe("never weaker (Claude Code target)", () => {
         const probes = result.policy.rules.flatMap(samplesFor);
         for (const probe of probes) {
           const matching = restrictive.filter(
-            (r) => r.domain === probe.domain && (r.server ?? "") === (probe.server ?? "") && ruleMatches(r, probe.value),
+            (r) => r.domain === probe.domain && (r.server ?? "") === (probe.server ?? "") && (r.domain.startsWith("files.") ? pathRuleMatches(r.pattern, probe.value) : ruleMatches(r, probe.value)),
           );
           if (!matching.length) continue;
           const want = Math.max(...matching.map((r) => ACTION_STRENGTH[r.action]));

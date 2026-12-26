@@ -65,6 +65,15 @@ export const CASES = [
     ],
   },
   {
+    name: "exact-deny",
+    about: "an exact deny still holds with a redirect, control flow or a group around it",
+    args: ALWAYS,
+    files: rules({ deny: ["Bash([t]ouch zz)"] }),
+    steps: ({ bash }) => [
+      ...all("denied", ["touch zz > out", "touch zz 2>&1", "(touch zz)", "if true; then touch zz; fi", "A=1 touch zz", "touch  zz", "touch 'zz'"].map(bash)),
+    ],
+  },
+  {
     name: "bare-sh",
     about: "an exact deny of sh stops a pipe into sh and leaves shuf alone",
     args: ALWAYS,

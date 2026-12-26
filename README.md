@@ -2,29 +2,52 @@
 
 One permission policy for every AI coding agent. Write one `polyperm.yaml`; Polyperm writes the native permission config for each agent and tells you plainly where an agent can't enforce a rule.
 
-> **Status: early development.** The Claude Code, Codex and Grok Build (formerly Cursor) targets, `import` and `explain` work today. `check` and the GitHub Action are on the way.
+> **Status: early development.** The Claude Code, Codex, Grok Build (formerly Cursor) and OpenCode targets work today, and so do all the commands. The GitHub Action and the npm package are on the way.
 
 ## Try it
 
 ```sh
 npm install
 npm run build
-cat > polyperm.yaml <<'YAML'
-version: 1
-extends: [polyperm:node-web]
-targets: [claude, codex, grok-build]
-shell:
-  deny:
-    - cmd: rm -rf *
-      why: Use git clean or delete files one by one
-YAML
+node dist/cli.js init      # which agents, which preset
 node dist/cli.js compile
 node dist/cli.js explain
+node dist/cli.js test "git push origin main"
 ```
+
+`init` writes a `polyperm.yaml` and adds `polyperm.local.yaml` to `.gitignore`. To skip the questions, pass `--targets claude,codex --preset node-web`, or `--yes` to take what it suggests.
 
 `compile` writes `.claude/settings.json`, `.codex/rules/polyperm.rules`, `.grok/config.toml`, `.grok/sandbox.toml`, `.cursor/permissions.json` and marked blocks in `.codex/config.toml`, keeping everything it doesn't own. `explain` shows, rule by rule, which agents enforce it fully, which only partly, and why. Add `--json` for tools, or `--agent codex` for one agent.
 
 `compile` also writes `polyperm.lock.json`: a hash of each section it owns, plus the reasons in your policy. Commit it. If someone edits a generated section by hand, the next `compile` warns before it replaces the edit (`--dry-run` shows the warning without writing). Your own settings around those sections aren't tracked.
+
+### Ask what would happen
+
+`test` shows what each agent would decide for one command, file, host or MCP tool. It runs nothing.
+
+```text
+$ polyperm test "cd build && rm -rf *"
+
+  Your policy    deny             deny shell "rm -rf *" from polyperm:safe-default (Use
+                                  git clean, or delete files one by one)
+  Claude Code    blocked          best-effort
+  Codex          runs in sandbox  LOOSER than your policy. Codex can't split this line,
+                                  because of a character such as *, ~, $ or >, so it
+                                  matches no shell rule. It runs inside the sandbox.
+  Grok Build     blocked          best-effort
+```
+
+Put the command in quotes. A path, host or `server:tool` works too, and `--as file` settles it when a name could be either. `depends` means the person's mode or the agent's own judgement decides. The answers come from Polyperm's model of each agent, which its tests check against the real ones, not from the agents themselves.
+
+### Keep the files in step
+
+`check` compares the native files with what `compile` would write, prints the difference and exits 1 if there is any. It writes nothing, so it fits in CI:
+
+```sh
+node dist/cli.js check            # add --strict to fail on a deny an agent can't hold
+```
+
+It fails on a hand edit, on a policy change nobody compiled, on a missing file, and on anything that would stop `compile`. Settings Polyperm doesn't own can change freely. A `polyperm.local.yaml` changes what `compile` writes, and CI doesn't have yours, so run `compile --no-local` before you commit the generated files.
 
 ### Already use Claude Code?
 

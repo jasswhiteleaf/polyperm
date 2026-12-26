@@ -20,3 +20,7 @@ export { compileOpenCode } from "./targets/opencode/compile.js";
 export { mergeOpenCodeConfig } from "./targets/opencode/write.js";
 export { explainJson, explainText } from "./explain/index.js";
 export type { ExplainJson, ExplainOptions } from "./explain/index.js";
+export { check, checkJson } from "./check.js";
+export type { CheckedFile, CheckResult } from "./check.js";
+export { testInput } from "./decide/index.js";
+export type { AgentAnswer, Outcome, TestAnswer, TestKind, TestOptions, TestResult } from "./decide/index.js";
