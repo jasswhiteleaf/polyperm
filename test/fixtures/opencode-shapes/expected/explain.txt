@@ -5,34 +5,40 @@ OpenCode    7 enforced · 29 best-effort · 1 prompt-only · 2 not possible
 Not fully enforced:
   deny  shell   rm -rf *   (Use git clean, or delete files one by one)
         OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
-                                only as written, so "env rm -rf", bash -c "rm -rf" or a
-                                script file that runs it wouldn't match this rule.
-                                OpenCode has no sandbox to fall back on.
+                                only as written, so "env rm -rf", "A=1 rm -rf", extra
+                                spaces, bash -c "rm -rf" or a script file that runs it
+                                wouldn't match this rule. OpenCode has no sandbox to
+                                fall back on.
   deny  shell   sudo *   (Agents shouldn't need root)
         OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
-                                only as written, so "env sudo", bash -c "sudo" or a
-                                script file that runs it wouldn't match this rule.
-                                OpenCode has no sandbox to fall back on.
+                                only as written, so "env sudo", "A=1 sudo", extra
+                                spaces, bash -c "sudo" or a script file that runs it
+                                wouldn't match this rule. OpenCode has no sandbox to
+                                fall back on.
   deny  shell   sh *   (Blocks piping a download into a shell (curl ... | sh))
         OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
-                                only as written, so "env sh", bash -c "sh" or a script
-                                file that runs it wouldn't match this rule. OpenCode has
-                                no sandbox to fall back on.
+                                only as written, so "env sh", "A=1 sh", extra spaces,
+                                bash -c "sh" or a script file that runs it wouldn't
+                                match this rule. OpenCode has no sandbox to fall back
+                                on.
   deny  shell   bash *   (Blocks piping a download into a shell (curl ... | bash))
         OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
-                                only as written, so "env bash", bash -c "bash" or a
-                                script file that runs it wouldn't match this rule.
-                                OpenCode has no sandbox to fall back on.
+                                only as written, so "env bash", "A=1 bash", extra
+                                spaces, bash -c "bash" or a script file that runs it
+                                wouldn't match this rule. OpenCode has no sandbox to
+                                fall back on.
   deny  shell   zsh *   (Blocks piping a download into a shell (curl ... | zsh))
         OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
-                                only as written, so "env zsh", bash -c "zsh" or a script
-                                file that runs it wouldn't match this rule. OpenCode has
-                                no sandbox to fall back on.
+                                only as written, so "env zsh", "A=1 zsh", extra spaces,
+                                bash -c "zsh" or a script file that runs it wouldn't
+                                match this rule. OpenCode has no sandbox to fall back
+                                on.
   ask   shell   git push *   (Pushes leave your machine)
         OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
-                                only as written, so "env git push", bash -c "git push"
-                                or a script file that runs it wouldn't trigger this
-                                prompt. OpenCode has no sandbox to fall back on.
+                                only as written, so "env git push", "A=1 git push",
+                                extra spaces, bash -c "git push" or a script file that
+                                runs it wouldn't trigger this prompt. OpenCode has no
+                                sandbox to fall back on.
   deny  read    .env   (Holds secrets)
         OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
                                 tool, and shell commands such as cat, can still show the
@@ -62,7 +68,8 @@ Not fully enforced:
                                 Shell commands such as curl can still reach any host.
   deny  shell   ./scripts/wipe.sh *   (Deletes the database)
         OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
-                                only as written, so "env ./scripts/wipe.sh", bash -c
+                                only as written, so "env ./scripts/wipe.sh", "A=1
+                                ./scripts/wipe.sh", extra spaces, bash -c
                                 "./scripts/wipe.sh" or a script file that runs it
                                 wouldn't match this rule. OpenCode has no sandbox to
                                 fall back on.
@@ -72,10 +79,10 @@ Not fully enforced:
                                 Write one rule per command.
   ask   shell   npm run deploy *
         OpenCode  best-effort   OpenCode checks each command in a chain or pipe, but
-                                only as written, so "env npm run deploy", bash -c "npm
-                                run deploy" or a script file that runs it wouldn't
-                                trigger this prompt. OpenCode has no sandbox to fall
-                                back on.
+                                only as written, so "env npm run deploy", "A=1 npm run
+                                deploy", extra spaces, bash -c "npm run deploy" or a
+                                script file that runs it wouldn't trigger this prompt.
+                                OpenCode has no sandbox to fall back on.
   allow shell   curl example.com/?q=*
         OpenCode  not possible  Left out: in OpenCode "?" matches any character, so this
                                 would allow more commands than it says.

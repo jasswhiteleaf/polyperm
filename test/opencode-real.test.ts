@@ -80,6 +80,13 @@ const ASKED_OR_NOT: Case[] = [
 
   for (const c of ASKED_OR_NOT) it(`${c[0]} ${c[1]}: ${c[2]}`, () => check([c]));
 
+  // What `explain` says about a deny with no "*" at the end, and the fix it offers.
+  const touch = (pattern: string) => ({ unmatched: "allow", shell: { deny: [pattern] } });
+  it("a deny without a trailing * misses a redirect", () =>
+    check([["shell", "touch zz", "denied"], ["shell", "touch zz > out", "ran"], ["shell", "touch  zz", "ran"], ["shell", "A=1 touch zz", "ran"]], { auto: true, policy: touch("touch zz") }));
+  it("a deny with a trailing * holds it", () =>
+    check([["shell", "touch zz", "denied"], ["shell", "touch zz > out", "denied"], ["shell", "touch  zz", "ran"], ["shell", "A=1 touch zz", "ran"]], { auto: true, policy: touch("touch zz *") }));
+
   it("holds path denies when started in a subfolder", () =>
     check([["read", "$ROOT/secrets/k.txt", "denied"], ["read", "$ROOT/.env", "denied"], ["write", "$ROOT/.github/workflows/ci.yml", "denied"]], { auto: true, cwd: "pkg" }));
 

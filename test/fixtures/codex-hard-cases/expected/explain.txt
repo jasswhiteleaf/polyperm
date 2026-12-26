@@ -21,10 +21,12 @@ Not fully enforced:
                              reach.
   deny  shell   npm run deploy *
         Codex  best-effort   Codex compares the command's words from the start, so a
-                             reordered or split form (such as "env npm run deploy"), or
-                             a script Codex can't split (one with redirects, $(...) or
-                             loops), wouldn't match. The sandbox still limits what any
-                             command can touch.
+                             reordered or split form (such as "env npm run deploy")
+                             wouldn't match. Codex also checks no shell rule on a line
+                             it can't split into plain words: one with a *, ~, $ or {}
+                             (such as "npm run deploy $X"), a redirect, A=1 in front, or
+                             a loop. The sandbox still limits what any command can
+                             touch.
   deny  shell   *
         Codex  not possible  Codex rules match whole words from the start of a command
                              and have no wildcards, so a `*` anywhere but at the very
@@ -37,8 +39,10 @@ Not fully enforced:
                              limits what the command can touch.
   ask   shell   docker *
         Codex  best-effort   Codex compares the command's words from the start, so a
-                             reordered form or a script Codex can't split runs without
-                             this prompt, inside the sandbox.
+                             reordered form runs without this prompt, inside the
+                             sandbox. Codex also checks no shell rule on a line it can't
+                             split into plain words: one with a *, ~, $ or {} (such as
+                             "docker $X"), a redirect, A=1 in front, or a loop.
   deny  read    secrets/
         Codex  best-effort   The sandbox stops every command Codex runs from reading
                              this path (and from writing it). Codex expands a deny glob

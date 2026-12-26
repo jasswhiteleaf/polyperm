@@ -14,7 +14,7 @@
         "bash[\"rm -rf *\"] = \"deny\"",
         "bash[\"*/rm -rf *\"] = \"deny\""
       ],
-      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env rm -rf\", bash -c \"rm -rf\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env rm -rf\", \"A=1 rm -rf\", extra spaces, bash -c \"rm -rf\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
     },
     {
       "target": "opencode",
@@ -30,7 +30,7 @@
         "bash[\"sudo *\"] = \"deny\"",
         "bash[\"*/sudo *\"] = \"deny\""
       ],
-      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env sudo\", bash -c \"sudo\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env sudo\", \"A=1 sudo\", extra spaces, bash -c \"sudo\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
     },
     {
       "target": "opencode",
@@ -46,7 +46,7 @@
         "bash[\"sh *\"] = \"deny\"",
         "bash[\"*/sh *\"] = \"deny\""
       ],
-      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env sh\", bash -c \"sh\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env sh\", \"A=1 sh\", extra spaces, bash -c \"sh\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
     },
     {
       "target": "opencode",
@@ -62,7 +62,7 @@
         "bash[\"bash *\"] = \"deny\"",
         "bash[\"*/bash *\"] = \"deny\""
       ],
-      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env bash\", bash -c \"bash\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env bash\", \"A=1 bash\", extra spaces, bash -c \"bash\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
     },
     {
       "target": "opencode",
@@ -78,7 +78,7 @@
         "bash[\"zsh *\"] = \"deny\"",
         "bash[\"*/zsh *\"] = \"deny\""
       ],
-      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env zsh\", bash -c \"zsh\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env zsh\", \"A=1 zsh\", extra spaces, bash -c \"zsh\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
     },
     {
       "target": "opencode",
@@ -94,7 +94,7 @@
         "bash[\"git push *\"] = \"ask\"",
         "bash[\"*/git push *\"] = \"ask\""
       ],
-      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env git push\", bash -c \"git push\" or a script file that runs it wouldn't trigger this prompt. OpenCode has no sandbox to fall back on."
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env git push\", \"A=1 git push\", extra spaces, bash -c \"git push\" or a script file that runs it wouldn't trigger this prompt. OpenCode has no sandbox to fall back on."
     },
     {
       "target": "opencode",
@@ -237,7 +237,7 @@
       "native": [
         "bash[\"./scripts/wipe.sh *\"] = \"deny\""
       ],
-      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env ./scripts/wipe.sh\", bash -c \"./scripts/wipe.sh\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env ./scripts/wipe.sh\", \"A=1 ./scripts/wipe.sh\", extra spaces, bash -c \"./scripts/wipe.sh\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
     },
     {
       "target": "opencode",
@@ -264,7 +264,7 @@
         "bash[\"npm run deploy *\"] = \"ask\"",
         "bash[\"*/npm run deploy *\"] = \"ask\""
       ],
-      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env npm run deploy\", bash -c \"npm run deploy\" or a script file that runs it wouldn't trigger this prompt. OpenCode has no sandbox to fall back on."
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env npm run deploy\", \"A=1 npm run deploy\", extra spaces, bash -c \"npm run deploy\" or a script file that runs it wouldn't trigger this prompt. OpenCode has no sandbox to fall back on."
     },
     {
       "target": "opencode",

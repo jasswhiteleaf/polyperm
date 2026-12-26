@@ -25,7 +25,7 @@
       "native": [
         "prefix_rule(pattern=[[\"npm\", \"/bin/npm\", \"/usr/bin/npm\", \"/usr/local/bin/npm\", \"/opt/homebrew/bin/npm\"], \"publish\"], decision=\"forbidden\")"
       ],
-      "reason": "Codex compares the command's words from the start, so a reordered or split form (such as \"env npm publish\"), or a script Codex can't split (one with redirects, $(...) or loops), wouldn't match. The sandbox still limits what any command can touch."
+      "reason": "Codex compares the command's words from the start, so a reordered or split form (such as \"env npm publish\") wouldn't match. Codex also checks no shell rule on a line it can't split into plain words: one with a *, ~, $ or {} (such as \"npm publish $X\"), a redirect, A=1 in front, or a loop. The sandbox still limits what any command can touch."
     },
     {
       "target": "codex",

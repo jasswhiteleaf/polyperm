@@ -101,8 +101,11 @@ export function compileOpenCode(policy: Policy): OpenCodeCompileResult {
     const native = shellPatterns(r.pattern, r.action).map((p) => add("bash", p, r.action));
     if (r.action === "allow") return gap(r, "enforced", native);
     const plain = r.pattern.replace(/(:| )\*$/, "").replace(/\*/g, "...");
-    const slips = `OpenCode checks each command in a chain or pipe, but only as written, so "env ${plain}", bash -c "${plain}" or a script file that runs it`;
-    return gap(r, "best-effort", native, `${slips} wouldn't ${r.action === "deny" ? "match this rule" : "trigger this prompt"}. OpenCode has no sandbox to fall back on.`);
+    const verb = r.action === "deny" ? "match this rule" : "trigger this prompt";
+    const slips = `OpenCode checks each command in a chain or pipe, but only as written, so "env ${plain}", "A=1 ${plain}", extra spaces, bash -c "${plain}" or a script file that runs it wouldn't ${verb}.`;
+    // Tested on 1.19.6 and 2.6.7: without a "*" at the end, the whole text has to be the same.
+    const exact = r.pattern.endsWith("*") ? "" : ` This pattern doesn't end in "*", so a redirect after the command ("${plain} > out") wouldn't ${verb} either. End it with " *" to cover that, and longer commands too.`;
+    return gap(r, "best-effort", native, `${slips}${exact} OpenCode has no sandbox to fall back on.`);
   }
 
   function files(r: Rule): Gap {
