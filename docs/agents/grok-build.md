@@ -61,7 +61,7 @@ agents:
 
 1. **Grok has an `ask` list now.** The order is deny, ask, allow. In always-approve mode a shell ask still asks, but an ask on Grok's own file tools is skipped.
 2. **A shell rule without a wildcard is a prefix.** `Bash(git status)` in `allow` also approves `git status --anything`, and `Bash(sh)` in `deny` also blocks `shuf`. Polyperm writes the first letter as a one-letter class, `Bash([g]it status)`, which matches that exact command only. `Bash(git push *)` doesn't match a bare `git push`, so Polyperm writes both.
-3. **Shell denies see more than text, but not everything.** They hold through `/bin/rm`, `sudo`, `env`, `timeout`, `xargs`, `bash -c`, chains, pipes and `$(...)`. They miss `eval`, text piped into a shell, script files, and flags in another order (`rm -r -f` for `rm -rf *`).
+3. **Shell denies see more than text, but not everything.** They hold through `/bin/rm`, `sudo`, `env`, `timeout`, `xargs`, `bash -c`, chains, pipes, redirects, quotes and `$(...)`. They miss `eval`, text piped into a shell, script files, and flags in another order (`rm -r -f` for `rm -rf *`).
 4. **File rules cover shell commands that name the file**, such as `cat .env` or `sed -i ... ci.yml`. They miss a script that opens the file itself, and `grep -r` in always-approve mode.
 5. **The sandbox closes that gap for reads.** Files on the `deny` list can't be opened by any program Grok starts. On Linux:
    - a matching file created later in the session isn't covered;

@@ -11,7 +11,7 @@ import { PolicyError } from "../src/policy/load.js";
 import { type Rule, ruleMatches } from "../src/policy/model.js";
 import { compileGrok } from "../src/targets/grok/compile.js";
 import { compileWindow } from "../src/targets/grok/window.js";
-import { type GrokProbe, REPO, grokDecide, grokHostReachable, sandboxHides, windowRuns } from "./helpers/grok-eval.js";
+import { type GrokProbe, REPO, grokDecide, grokHostReachable, sandboxHides, windowRuns } from "../src/decide/grok.js";
 
 /**
  * Never weaker, for Grok Build. For random policies and random commands,

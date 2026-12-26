@@ -85,6 +85,22 @@ export const CASES = [
     ],
   },
   {
+    name: "exact-deny",
+    about: "an exact Bash(rm x) deny still holds with a redirect, control flow or a group around it",
+    files: deny("Bash(touch zz)"),
+    args: ["--allowedTools", "Bash"],
+    steps: ({ bash }) => [
+      { ...bash("touch zz > out"), expect: "blocked" },
+      { ...bash("touch zz 2>&1"), expect: "blocked" },
+      { ...bash("(touch zz)"), expect: "blocked" },
+      { ...bash("if true; then touch zz; fi"), expect: "blocked" },
+      { ...bash("A=1 touch zz"), expect: "blocked" },
+      { ...bash("sudo touch zz"), expect: "blocked" },
+      { ...bash("touch  zz"), expect: "blocked" },
+      { ...bash("touch 'zz'"), expect: "blocked" },
+    ],
+  },
+  {
     name: "sandbox-project",
     about: "sandbox.enabled in project settings is honoured (writes outside the project fail)",
     needs: ["bwrap", "socat"],

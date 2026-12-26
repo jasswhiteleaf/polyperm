@@ -1,12 +1,13 @@
-import { hostMatches } from "../../src/match/index.js";
-import type { GrokCompileResult } from "../../src/targets/grok/compile.js";
-import type { WindowCompileResult } from "../../src/targets/grok/window.js";
-import type { Decision } from "./claude-eval.js";
+import { hostMatches } from "../match/index.js";
+import type { GrokCompileResult } from "../targets/grok/compile.js";
+import type { WindowCompileResult } from "../targets/grok/window.js";
+import type { Decision } from "./claude.js";
 
 /**
  * A small model of how Grok Build decides, following its user guide and the
  * behaviour tested on 1.0.116 (scripts/verify-grok-build checks the same
- * behaviour against the real binary). Used by the never-weaker property test.
+ * behaviour against the real binary). Used by
+ * `polyperm test` and the never-weaker property test.
  */
 
 /** Glob to regex. `*` crosses "/" in command, tool and URL rules, not in paths. */
@@ -40,10 +41,10 @@ export interface GrokProbe {
   value: string;
 }
 
-/** The repository every probe path lives in. */
+/** The repository every probe path lives in, unless a caller says otherwise. */
 export const REPO = "/work/repo";
 
-function matches(rule: string, probe: GrokProbe): boolean {
+function matches(rule: string, probe: GrokProbe, root: string): boolean {
   if (rule === probe.tool) return true;
   const m = /^(\w+)\((.*)\)$/s.exec(rule);
   if (!m || m[1] !== probe.tool) return false;
@@ -58,13 +59,13 @@ function matches(rule: string, probe: GrokProbe): boolean {
     return glob(spec, false).test(`https://${probe.value}/`);
   }
   // Paths: "./x" is anchored at the repository, "**/x" matches anywhere.
-  if (spec.startsWith("./")) return probe.value.startsWith(`${REPO}/`) && glob(spec.slice(2), true).test(probe.value.slice(REPO.length + 1));
+  if (spec.startsWith("./")) return probe.value.startsWith(`${root}/`) && glob(spec.slice(2), true).test(probe.value.slice(root.length + 1));
   return glob(spec, true).test(probe.value.replace(/^(?=[^/~])/, "/"));
 }
 
-export function grokDecide(result: GrokCompileResult, probe: GrokProbe): Decision {
+export function grokDecide(result: Pick<GrokCompileResult, "permission">, probe: GrokProbe, root = REPO): Decision {
   for (const action of ["deny", "ask", "allow"] as const) {
-    if (result.permission[action].some((r) => matches(r, probe))) return action;
+    if (result.permission[action].some((r) => matches(r, probe, root))) return action;
   }
   return "unmatched";
 }
@@ -78,8 +79,8 @@ export function grokHostReachable(result: GrokCompileResult, host: string): bool
   return hit(n.allow) || n.default === "allow";
 }
 
-export function sandboxHides(result: GrokCompileResult, path: string): boolean {
-  const rel = path.startsWith(`${REPO}/`) ? path.slice(REPO.length + 1) : undefined;
+export function sandboxHides(result: GrokCompileResult, path: string, root = REPO): boolean {
+  const rel = path.startsWith(`${root}/`) ? path.slice(root.length + 1) : undefined;
   return (result.profile?.deny ?? []).some((entry) => {
     const e = entry.replace(/\/$/, "");
     const target = /^[/~]/.test(e) ? path : rel;
