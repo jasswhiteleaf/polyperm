@@ -12,7 +12,7 @@
       "native": [
         "prefix_rule(pattern=[[\"rm\", \"/bin/rm\", \"/usr/bin/rm\", \"/usr/local/bin/rm\", \"/opt/homebrew/bin/rm\"], \"-rf\"], decision=\"forbidden\")"
       ],
-      "reason": "Codex compares the command's words from the start, so a reordered or split form (such as \"rm -r -f\"), or a script Codex can't split (one with redirects, $(...) or loops), wouldn't match. The sandbox still limits what any command can touch."
+      "reason": "Codex compares the command's words from the start, so a reordered or split form (such as \"rm -r -f\") wouldn't match. Codex also checks no shell rule on a line it can't split into plain words: one with a *, ~, $ or {} (such as \"rm -rf $X\"), a redirect, A=1 in front, or a loop. It asks before most of those that force an rm. The sandbox still limits what any command can touch."
     },
     {
       "target": "codex",

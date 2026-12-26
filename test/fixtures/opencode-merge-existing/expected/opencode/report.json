@@ -13,7 +13,7 @@
         "bash[\"rm -rf *\"] = \"deny\"",
         "bash[\"*/rm -rf *\"] = \"deny\""
       ],
-      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env rm -rf\", bash -c \"rm -rf\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
+      "reason": "OpenCode checks each command in a chain or pipe, but only as written, so \"env rm -rf\", \"A=1 rm -rf\", extra spaces, bash -c \"rm -rf\" or a script file that runs it wouldn't match this rule. OpenCode has no sandbox to fall back on."
     },
     {
       "target": "opencode",
