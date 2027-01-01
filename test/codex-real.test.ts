@@ -5,7 +5,9 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { compile, writeFiles } from "../src/compile.js";
 import { compileCodex } from "../src/targets/codex/compile.js";
-import { codexShellDecision } from "./helpers/codex-eval.js";
+import { codexShellDecision } from "../src/decide/codex.js";
+import { testInput } from "../src/decide/index.js";
+import { runCodex } from "./helpers/codex-run.js";
 import { fixtureNames, stageFixture } from "./helpers/fixture.js";
 
 /**
@@ -29,7 +31,7 @@ function codex(args: string[], env: NodeJS.ProcessEnv = {}) {
 /** Directories made under $HOME, removed after the run. */
 const made: string[] = [];
 afterAll(() => {
-  for (const d of made) rmSync(d, { recursive: true, force: true });
+  for (const d of made) rmSync(d, { recursive: true, force: true, maxRetries: 5 });
 });
 
 type Decision = "allow" | "prompt" | "forbidden" | "sandboxed";
@@ -140,6 +142,62 @@ run("real Codex", { timeout: 180_000 }, () => {
       const probe = codex(["sandbox", "-P", "polyperm", "-C", dir, "--", "true"], { CODEX_HOME: home });
       expect(probe.status, `${name}: ${probe.stderr}`).toBe(0);
     }
+  });
+
+  it("skips shell rules on a line it can't split, and `polyperm test` says so", async (ctx) => {
+    if (process.platform !== "linux" && process.platform !== "darwin") ctx.skip();
+    const dir = mkdtempSync(join(homedir(), ".polyperm-unsplit-"));
+    made.push(dir);
+    writeFileSync(join(dir, "polyperm.yaml"), "version: 1\ntargets: [codex]\nshell:\n  deny: [touch -c *, rm -rf *]\n");
+    const result = compile({ root: dir });
+    writeFiles(dir, result);
+    const want = {
+      "touch -c gone": "refused",
+      "true && touch -c gone": "refused",
+      "touch -c 'gone'": "refused",
+      // The same denied command, on a line Codex can't split.
+      "touch -c g*": "ran",
+      "touch -c gone > log": "ran",
+      "touch -c ~/gone": "ran",
+      'touch -c "$HOME/gone"': "ran",
+      "A=1 touch -c gone": "ran",
+      "(touch -c gone)": "ran",
+      "if true; then touch -c gone; fi": "ran",
+      // Codex has its own check for a forced rm, which asks.
+      "rm -rf gone": "refused",
+      "rm -rf g*": "asked",
+      "A=1 rm -rf gone": "asked",
+      "env A=1 rm -rf g*": "asked",
+      "echo $(rm -rf gone)": "asked",
+      "rm -f gone": "asked",
+      // Ways past that check.
+      "timeout 5 rm -rf g*": "ran",
+      "command rm -rf g*": "ran",
+      "\\rm -rf g*": "ran",
+      "rm -r g* || true": "ran",
+    } as const;
+    const commands = Object.keys(want);
+    const did = await runCodex(CODEX!, { cwd: dir, home: codexHome(dir), commands });
+    expect(Object.fromEntries(commands.map((c, i) => [c, did[i]]))).toEqual(want);
+    const says = { refused: "deny", asked: "ask", ran: "sandbox" } as const;
+    for (const c of commands) {
+      const agent = testInput(result, c, { root: dir, kind: "command" })[0]!.answers[0]!.agents[0]!;
+      expect(agent.outcome, c).toBe(says[want[c as keyof typeof want]]);
+    }
+  });
+
+  it("outside a git repository, finds the rules only from the folder that holds .codex/", async (ctx) => {
+    if (process.platform !== "linux" && process.platform !== "darwin") ctx.skip();
+    const dir = mkdtempSync(join(homedir(), ".polyperm-nogit-"));
+    made.push(dir);
+    mkdirSync(join(dir, "sub"));
+    writeFileSync(join(dir, "polyperm.yaml"), "version: 1\ntargets: [codex]\nshell:\n  deny: [touch -c *]\n");
+    writeFiles(dir, compile({ root: dir }));
+    const from = (cwd: string) => runCodex(CODEX!, { cwd, home: codexHome(dir), commands: ["touch -c gone"] });
+    expect(await from(dir)).toEqual(["refused"]);
+    expect(await from(join(dir, "sub"))).toEqual(["ran"]);
+    execFileSync("git", ["init", "-q"], { cwd: dir });
+    expect(await from(join(dir, "sub"))).toEqual(["refused"]);
   });
 
   it("the sandbox enforces the spec example's file and network rules", (ctx) => {

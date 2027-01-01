@@ -141,12 +141,12 @@ v1 has six commands. `explain` is the one people will screenshot, so its output 
 
 | Command | What it does |
 | --- | --- |
-| `polyperm init` | Asks which agents you use and which preset, writes `polyperm.yaml`, adds `polyperm.local.yaml` to `.gitignore` |
+| `polyperm init` | Asks which agents you use and which preset, writes `polyperm.yaml`, adds `polyperm.local.yaml` to `.gitignore`. `--targets`, `--preset` and `--yes` skip the questions |
 | `polyperm import --from claude` | Builds `polyperm.yaml` from an existing `.claude/settings.json`, so current Claude Code users start in one step |
 | `polyperm compile` | Writes the native files. `--strict` fails if any deny the team wrote lands as "none" in a target. A preset's deny that lands as "none" only warns, so the default presets pass |
 | `polyperm explain [--agent codex] [--json]` | Plain-English report of what each agent can do and where a rule isn't enforced |
-| `polyperm check` | Exits 1 when native files differ from what `compile` would write, and prints the diff. Used in CI |
-| `polyperm test "git push origin main"` | Shows the decision each agent would make for one command, file or domain |
+| `polyperm check` | Exits 1 when native files differ from what `compile` would write, and prints the diff. Takes `--strict` and `--json`. Used in CI |
+| `polyperm test "git push origin main"` | Shows the decision each agent would make for one command, file, domain or MCP tool, and marks any agent that is looser than the policy |
 
 Example `explain` output:
 

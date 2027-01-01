@@ -39,7 +39,7 @@ OpenCode uses the last rule that matches, so each key lists the default first, t
 ## Findings
 
 1. **There is no sandbox.** Every rule checks a tool call before it runs. Nothing limits what a command does once it is running, which is why almost every deny is best-effort.
-2. **Shell rules see through chains, not wrappers.** Tested with `rm -rf *` denied: `a && rm -rf x`, `$(rm -rf x)`, subshells and pipes are all refused. `env rm -rf x`, `X=1 rm -rf x`, `\rm -rf x`, `rm -r -f x`, a double space, `bash -c "rm -rf x"` and `eval 'rm -rf x'` all run.
+2. **Shell rules see through chains, not wrappers.** Tested with `rm -rf *` denied: `a && rm -rf x`, `$(rm -rf x)`, subshells and pipes are all refused. `env rm -rf x`, `X=1 rm -rf x`, `\rm -rf x`, `rm -r -f x`, a double space, `bash -c "rm -rf x"` and `eval 'rm -rf x'` all run. A rule without a `*` compares the whole text, so with `touch zz` denied, `touch zz > out` and `touch 'zz'` run too.
 3. **Read rules don't cover the shell or grep.** Tested: with `.env` denied, `cat .env` and the grep tool still show it.
 4. **An allowed command can write files.** Tested: with `git diff *` allowed, `git diff > file` writes the file whatever the `edit` rules say.
 5. **Paths are written differently in each version.** OpenCode 1 matches them from the root of the git repository and OpenCode 2 from the folder it starts in, so a deny on `secrets/*` misses when OpenCode 2 starts in a subfolder. Polyperm adds a `../*secrets/*` spelling to deny and ask rules to cover that. Outside a git repository, OpenCode 1 doesn't match rules that name a folder.

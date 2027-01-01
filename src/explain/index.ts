@@ -14,7 +14,7 @@ export const AGENT_NAMES: Record<string, string> = {
 /** The Agents Window is a second surface of Grok Build, not an agent of its own. */
 const PART_OF: Record<string, string> = { "agents-window": "grok-build" };
 
-const LEVEL_TEXT: Record<Level, string> = {
+export const LEVEL_TEXT: Record<Level, string> = {
   enforced: "enforced",
   "best-effort": "best-effort",
   "prompt-only": "prompt-only",
@@ -75,7 +75,7 @@ export function explainJson(result: CompileResult, opts: ExplainOptions = {}): E
   };
 }
 
-function wrap(text: string, width: number, indent: number): string[] {
+export function wrap(text: string, width: number, indent: number): string[] {
   const lines: string[] = [];
   let line = "";
   for (const word of text.split(/\s+/).filter(Boolean)) {

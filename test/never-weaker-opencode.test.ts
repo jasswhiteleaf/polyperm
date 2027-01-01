@@ -8,7 +8,7 @@ import { compile } from "../src/compile.js";
 import { sampleFor } from "../src/match/index.js";
 import { PolicyError } from "../src/policy/load.js";
 import { ACTION_STRENGTH, type Rule, ruleMatches } from "../src/policy/model.js";
-import { type OpenCodeAction, type Version, openCodeDecides } from "./helpers/opencode-eval.js";
+import { type OpenCodeAction, type Version, openCodeDecides } from "../src/decide/opencode.js";
 
 /**
  * Never weaker, for OpenCode. For random policies, each command, path, host
