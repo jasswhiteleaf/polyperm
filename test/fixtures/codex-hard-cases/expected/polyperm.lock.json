@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "files": {
+    ".codex/rules/polyperm.rules": {
+      "file": "sha256-123b34fa0f2241b73e901759ce880e17296bf584a9936f610848cb19af158a1d"
+    },
+    ".codex/config.toml": {
+      "polyperm settings": "sha256-930ef2203f60b660394f2a1df248633e31e4252abd2b3750c7b9886a9548522b",
+      "polyperm profile": "sha256-5e7a13851bddcc01576b6710b90611f4a0e19576d9b4416a875a1ee1c6249e4a"
+    }
+  },
+  "why": []
+}

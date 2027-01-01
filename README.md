@@ -26,6 +26,8 @@ node dist/cli.js explain
 
 On Windows, Claude Code also has a PowerShell tool that shell rules don't cover, so `compile` turns it off when your policy denies or asks about shell commands. Claude then needs Git Bash. See [Windows](docs/agents/claude-code.md#windows) for how to keep PowerShell on.
 
+`compile` also writes `polyperm.lock.json`: a hash of each section it owns, plus the reasons in your policy. Commit it. If someone edits a generated section by hand, the next `compile` warns before it replaces the edit (`--dry-run` shows the warning without writing). Your own settings around those sections aren't tracked.
+
 ### Already use Claude Code?
 
 ```sh

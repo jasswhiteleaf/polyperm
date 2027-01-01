@@ -133,7 +133,7 @@ Files Polyperm writes, and how it avoids clobbering your settings:
 - **Claude Code:** only the `permissions` key (and `sandbox` when network rules need it) in `.claude/settings.json`. Every other key stays as it is.
 - **Codex:** owns `.codex/rules/polyperm.rules` outright, and writes `default_permissions = "polyperm"` in a marked block at the top of `.codex/config.toml` (TOML only allows top-level keys before the first table) and the `[permissions.polyperm]` profile in a marked block at the end. Codex ignores profiles when `sandbox_mode` is set anywhere, so the writer refuses a project file that sets it.
 - **Grok Build:** a marked block in `.grok/config.toml`, a `polyperm` profile in `.grok/sandbox.toml`, and the two arrays in `.cursor/permissions.json`. Grok concatenates user and project arrays, so Polyperm writes only the project file.
-- **`polyperm.lock.json`** records a hash of each section Polyperm owns. That's how `check` tells your edits from its own.
+- **`polyperm.lock.json`** records a hash of each section Polyperm owns. That's how `check` tells your edits from its own. It also keeps each rule's `why`, except those from `polyperm.local.yaml`. `compile` warns before it replaces a hand edit, and when a file is left behind by a target you dropped.
 
 ## CLI commands, explain, the Action and presets
 

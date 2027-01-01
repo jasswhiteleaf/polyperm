@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "files": {
+    "opencode.jsonc": {
+      "permission.bash": "sha256-db9488cd389b2661ff52cc82d518787890f29364f80ee530cb644efb8d184cb9"
+    }
+  },
+  "why": []
+}

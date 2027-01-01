@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "files": {
+    ".grok/config.toml": {
+      "polyperm rules": "sha256-dda60eb022ff5096b3f9efddaef16b1a1f380de15cf89e40a0d5cda1308fd532"
+    },
+    ".grok/sandbox.toml": {
+      "polyperm profile": "sha256-d5f622c1e89b423cb8c026f20a4561a13f5a302f3b799ceba538e1e26805a7fe"
+    },
+    ".cursor/permissions.json": {
+      "terminalAllowlist": "sha256-d451cef4f7292a48a776f91a181e2829dab197efd763b84ce01df38ac01b7be5",
+      "mcpAllowlist": "sha256-3220bcbb87385b716790450c5c26e66e99625240dd37839634996c86fe6a59a7"
+    }
+  },
+  "why": []
+}

@@ -5,6 +5,7 @@ import { parse as parseToml } from "smol-toml";
 import { describe, expect, it } from "vitest";
 import { compile, writeFiles } from "../src/compile.js";
 import { explainText } from "../src/explain/index.js";
+import { LOCK_PATH } from "../src/lock.js";
 import { FIXTURES, fixtureNames, stageFixture } from "./helpers/fixture.js";
 
 /**
@@ -61,6 +62,7 @@ describe("golden fixtures", () => {
         golden(join(expected, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
       }
 
+      golden(join(FIXTURES, name, "expected", LOCK_PATH), readFileSync(join(root, LOCK_PATH), "utf8"));
       golden(join(FIXTURES, name, "expected", "explain.txt"), explainText(result));
 
       // Compiling again over our own output changes nothing.
