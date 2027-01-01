@@ -8,7 +8,8 @@
       "Bash(npm test *)"
     ],
     "deny": [
-      "Bash(curl *)"
+      "Bash(curl *)",
+      "PowerShell"
     ],
     "additionalDirectories": [
       "../shared"

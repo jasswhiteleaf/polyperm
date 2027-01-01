@@ -36,6 +36,20 @@ export const CASES = [
     ],
   },
   {
+    name: "powershell-off",
+    about: "A bare PowerShell deny switches the tool off, even with the setting that keeps it on, and leaves Bash alone",
+    needs: ["pwsh"],
+    files: { [S]: { permissions: { deny: ["Bash(git tag *)", "PowerShell"], allow: ["PowerShell(git *)"] } } },
+    args: ["--allowedTools", "Bash,PowerShell"],
+    env: { CLAUDE_CODE_USE_POWERSHELL_TOOL: "1", DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1" },
+    steps: ({ bash, tool }) => [
+      { ...tool("PowerShell", { command: "git tag x" }), expect: "blocked" },
+      { ...tool("PowerShell", { command: "echo hi" }), expect: "blocked" },
+      { ...bash("git tag x"), expect: "blocked" },
+      { ...bash("echo ok"), expect: "ran" },
+    ],
+  },
+  {
     name: "bare-sh",
     about: "Bash(sh) catches a pipe into sh, /bin/sh and env sh, but not sh -c, sh -s or a script",
     files: deny("Bash(sh)"),
