@@ -186,6 +186,20 @@ run("real Codex", { timeout: 180_000 }, () => {
     }
   });
 
+  it("outside a git repository, finds the rules only from the folder that holds .codex/", async (ctx) => {
+    if (process.platform !== "linux" && process.platform !== "darwin") ctx.skip();
+    const dir = mkdtempSync(join(homedir(), ".polyperm-nogit-"));
+    made.push(dir);
+    mkdirSync(join(dir, "sub"));
+    writeFileSync(join(dir, "polyperm.yaml"), "version: 1\ntargets: [codex]\nshell:\n  deny: [touch -c *]\n");
+    writeFiles(dir, compile({ root: dir }));
+    const from = (cwd: string) => runCodex(CODEX!, { cwd, home: codexHome(dir), commands: ["touch -c gone"] });
+    expect(await from(dir)).toEqual(["refused"]);
+    expect(await from(join(dir, "sub"))).toEqual(["ran"]);
+    execFileSync("git", ["init", "-q"], { cwd: dir });
+    expect(await from(join(dir, "sub"))).toEqual(["refused"]);
+  });
+
   it("the sandbox enforces the spec example's file and network rules", (ctx) => {
     if (process.platform !== "linux" && process.platform !== "darwin") ctx.skip();
     const dir = stageInHome("spec-example");
