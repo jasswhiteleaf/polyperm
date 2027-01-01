@@ -4,7 +4,7 @@
     ".claude/settings.json": {
       "permissions.allow": "sha256-1625a98d9c63ad63c9028c615ccb82021fb47fd8bc115860d646887e5fb86eae",
       "permissions.ask": "sha256-5bedd3d29e04214c406211840ed2adcb05e889b499678ce4b9edb5d26f92d84c",
-      "permissions.deny": "sha256-1980b74e6eaa82a45e012e69d435a8f896098b27fa6e46dbeac79769ec6b2064"
+      "permissions.deny": "sha256-147b3925c554ce943c291e4756ffa7f579a8df0081b215e6a6bd4e6e2a97efe7"
     },
     ".codex/rules/polyperm.rules": {
       "file": "sha256-a3f1c07ca2b8b2492ed5c1969ff316d829bd372969f3b3af5b851de4faec5fea"

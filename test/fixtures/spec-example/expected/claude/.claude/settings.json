@@ -52,7 +52,8 @@
       "Edit(/secrets/**)",
       "Edit(/.github/workflows/**)",
       "mcp__github__delete_*",
-      "mcp__github__merge_*"
+      "mcp__github__merge_*",
+      "PowerShell"
     ],
     "defaultMode": "acceptEdits"
   },
