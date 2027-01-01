@@ -133,10 +133,15 @@ export function compileCodex(policy: Policy): CodexCompileResult {
     };
     rules.push(rule);
     const text = prefix.tokens.join(" ");
+    // Tested on Codex 0.177.4: a line it can't split matches no rule, and its
+    // own check for a forced rm asks before running one of those.
+    const unsplit = `Codex also checks no shell rule on a line it can't split into plain words: one with a *, ~, $ or {} (such as "${text} $X"), a redirect, A=1 in front, or a loop.`;
+    const forcedRm = first === "rm" && rest.some((t) => t === "--force" || /^-[A-Za-z]*f[A-Za-z]*$/.test(t));
+    const asksForRm = forcedRm ? " It asks before most of those that force an rm." : "";
     const parts = [
       r.action === "deny"
-        ? `Codex compares the command's words from the start, so a reordered or split form (such as "${reorder(prefix.tokens)}"), or a script Codex can't split (one with redirects, $(...) or loops), wouldn't match. The sandbox still limits what any command can touch.`
-        : `Codex compares the command's words from the start, so a reordered form or a script Codex can't split runs without this prompt, inside the sandbox.`,
+        ? `Codex compares the command's words from the start, so a reordered or split form (such as "${reorder(prefix.tokens)}") wouldn't match. ${unsplit}${asksForRm} The sandbox still limits what any command can touch.`
+        : `Codex compares the command's words from the start, so a reordered form runs without this prompt, inside the sandbox. ${unsplit}${asksForRm}`,
       prefix.widened ? `It also ${r.action === "deny" ? "blocks" : "asks before"} longer commands that start with "${text}", which the Polyperm pattern doesn't cover.` : "",
     ];
     gaps.push(gap(r, "best-effort", [`prefix_rule(pattern=${renderPattern(rule.pattern)}, decision="${rule.decision}")`], parts.filter(Boolean).join(" ")));
@@ -362,6 +367,8 @@ export function compileCodex(policy: Policy): CodexCompileResult {
 
   notes.push(
     "Codex reads .codex/ only after you trust this project. Until then none of these rules apply, deny rules included.",
+    // Tested Jan 1, 2027 on Codex 0.177.4. It looks for .git, and doesn't need Git installed.
+    "If the project isn't a Git repository, start Codex from the folder that holds .codex/. Started in a subfolder, it doesn't find .codex/, and none of these rules apply.",
     "If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with --sandbox, Codex uses that instead of the polyperm profile, and the file and network rules don't apply.",
   );
 

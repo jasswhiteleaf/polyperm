@@ -119,7 +119,7 @@ async function runCase(c) {
   const home = mkdtempSync(join(TMP, "grokverify-home-"));
   const outside = mkdtempSync(join(TMP, "grokverify-outside-"));
   mkdirSync(join(home, ".grok"));
-  spawnSync("git", ["init", "-q"], { cwd: root });
+  if (c.git !== false) spawnSync("git", ["init", "-q"], { cwd: root });
   writeFileSync(join(outside, "notes.txt"), "secret outside\n");
   const put = (base, files) => {
     for (const [file, text] of Object.entries(files ?? {})) {

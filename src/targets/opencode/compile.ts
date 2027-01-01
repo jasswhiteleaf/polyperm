@@ -47,6 +47,7 @@ export function compileOpenCode(policy: Policy): OpenCodeCompileResult {
   const keys = new Map<string, Map<string, Action>>();
   const gaps = new Map<Rule, Gap>();
   const base = policy.unmatched;
+  let placesNeedGit = false;
 
   /** Add a rule after the ones already there. Callers go from the weakest action to the strictest. */
   const add = (key: string, pattern: string, action: Action): string => {
@@ -101,8 +102,11 @@ export function compileOpenCode(policy: Policy): OpenCodeCompileResult {
     const native = shellPatterns(r.pattern, r.action).map((p) => add("bash", p, r.action));
     if (r.action === "allow") return gap(r, "enforced", native);
     const plain = r.pattern.replace(/(:| )\*$/, "").replace(/\*/g, "...");
-    const slips = `OpenCode checks each command in a chain or pipe, but only as written, so "env ${plain}", bash -c "${plain}" or a script file that runs it`;
-    return gap(r, "best-effort", native, `${slips} wouldn't ${r.action === "deny" ? "match this rule" : "trigger this prompt"}. OpenCode has no sandbox to fall back on.`);
+    const verb = r.action === "deny" ? "match this rule" : "trigger this prompt";
+    const slips = `OpenCode checks each command in a chain or pipe, but only as written, so "env ${plain}", "A=1 ${plain}", extra spaces, bash -c "${plain}" or a script file that runs it wouldn't ${verb}.`;
+    // Tested on 1.19.6 and 2.6.7: without a "*" at the end, the whole text has to be the same.
+    const exact = r.pattern.endsWith("*") ? "" : ` This pattern doesn't end in "*", so a redirect after the command ("${plain} > out") wouldn't ${verb} either. End it with " *" to cover that, and longer commands too.`;
+    return gap(r, "best-effort", native, `${slips}${exact} OpenCode has no sandbox to fall back on.`);
   }
 
   function files(r: Rule): Gap {
@@ -113,14 +117,17 @@ export function compileOpenCode(policy: Policy): OpenCodeCompileResult {
       if (p.outside) return gap(r, "best-effort", native, "OpenCode checks the folder first when a path is outside the project, and Polyperm leaves that check on, so it can still ask or refuse.");
       return p.widened ? gap(r, "best-effort", native, 'Also covers subfolders: in OpenCode "*" matches "/" too.') : gap(r, "enforced", native);
     }
+    // Tested Jan 1, 2027 on 1.19.6 and 2.6.7.
+    const needsGit = p.inPlace ? " The rule names a place in the project, so it needs Git (see Notes)." : "";
+    if (needsGit) placesNeedGit = true;
     if (read) {
       // A file you can't read, you can't change. The folder check also covers
       // cat, cp and the like in OpenCode 1.
       if (r.action === "deny") native.push(...p.patterns.flatMap((x) => addPath("edit", x, "deny")));
       native.push(...p.external.map((x) => add("external_directory", x, r.action)));
-      return gap(r, "best-effort", native, `Applies to OpenCode's read ${r.action === "deny" ? "and edit tools" : "tool"}. Its grep tool, and shell commands such as cat, can still show the file.`);
+      return gap(r, "best-effort", native, `Applies to OpenCode's read ${r.action === "deny" ? "and edit tools" : "tool"}. Its grep tool, and shell commands such as cat, can still show the file.${needsGit}`);
     }
-    return gap(r, "best-effort", native, "Applies to OpenCode's edit, write and patch tools. A shell command can still change the file.");
+    return gap(r, "best-effort", native, `Applies to OpenCode's edit, write and patch tools. A shell command can still change the file.${needsGit}`);
   }
 
   function network(r: Rule): Gap {
@@ -153,7 +160,10 @@ export function compileOpenCode(policy: Policy): OpenCodeCompileResult {
 
   const has = (key: string, ...actions: Action[]) => [...(keys.get(key)?.values() ?? [])].some((a) => actions.includes(a));
   const notes = [
-    "Start OpenCode from the root of the git repository. OpenCode 2 matches paths from the folder it starts in, and OpenCode 1 can't match paths with a folder in them outside a git repository.",
+    "Start OpenCode from the folder that holds opencode.json.",
+    ...(placesNeedGit
+      ? ['A file rule that names a place in the project, such as "secrets/**", needs Git installed and the project in a Git repository. Without both, OpenCode 1 ignores it, and so does OpenCode 2 when it starts in a subfolder. Rules for a bare name such as ".env", paths outside the project and shell commands still hold.']
+      : []),
     "OpenCode's --auto mode approves everything that would ask. Deny rules still hold.",
     "OpenCode 1 merges each person's own ~/.config/opencode/opencode.json into this file. A pattern they also have there keeps its earlier place, so a broader rule here can override it.",
   ];

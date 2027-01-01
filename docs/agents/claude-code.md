@@ -34,7 +34,7 @@ Checked against Claude Code's [permissions](https://code.claude.com/docs/en/perm
 5. **MCP server names.** Characters such as `.` and spaces become `_` in Claude Code's tool names, so server `my.server` is written as `mcp__my_server__*`.
 6. **Pipelines.** Claude Code matches each part of a compound command on its own, so a rule like `curl * | sh` never matches. The presets deny `sh *`, `bash *` and `zsh *` instead. A bare `sh` rule catches `curl ... | sh` but not `curl ... | sh -s -- -y`, the usual installer form, nor `sh -c '...'`.
 7. **`Edit(*)` doesn't stop Write.** A bare `*` acts as a whole-tool rule: `Edit(*)` in `deny` removes the Edit tool, but the Write tool can still create and overwrite files. Polyperm writes the path `*` as `**`, which blocks both.
-8. **Start from the repository root.** Claude Code reads `.claude/settings.json` from the folder it starts in. Started in a subfolder, it didn't load the root's file, so none of the rules applied. `compile` prints a note saying so.
+8. **Start from the repository root.** Claude Code reads `.claude/settings.json` from the folder it starts in. Started in a subfolder, it didn't load the root's file, so none of the rules applied. `compile` prints a note saying so. From the root, the rules hold without Git too: tested Jan 1, 2027 on 2.1.358, outside a git repository and with Git not installed.
 9. **Shell rules don't cover the PowerShell tool.** On Windows, Claude Code can run commands with a separate PowerShell tool that has [its own rules](https://code.claude.com/docs/en/permissions.md#powershell). So when a policy has a shell deny or ask rule, Polyperm also denies the whole `PowerShell` tool. See [Windows](#windows).
 
 ## Windows

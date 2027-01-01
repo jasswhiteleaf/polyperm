@@ -58,6 +58,8 @@ Checked against the Codex docs ([rules](https://learn.chatgpt.com/docs/agent-con
 
 Codex reads a project's `.codex/` folder, rules included, only after you trust the project. Unlike Claude Code, that covers deny rules too: in an untrusted project none of these rules apply. Tested: in an untrusted folder the `polyperm` profile doesn't exist.
 
+Codex finds the project's root by its `.git`. Tested Jan 1, 2027: outside a git repository, the rules apply when Codex starts in the folder that holds `.codex/`, and none do when it starts in a subfolder. Git itself doesn't have to be installed.
+
 ## Safety checks in `compile`
 
 `compile` stops, writes nothing, and says what to fix when:

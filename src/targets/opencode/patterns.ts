@@ -16,6 +16,8 @@ export interface PathPatterns {
   external: string[];
   /** The path is absolute, or under the home folder. */
   outside: boolean;
+  /** The pattern names a place in the repository, not just a name, so it only matches from the right starting point. */
+  inPlace: boolean;
   /** OpenCode's `*` reaches into subfolders, where the Polyperm pattern doesn't. */
   widened: boolean;
 }
@@ -69,6 +71,7 @@ export function pathPatterns(pattern: string, action: Action): PathPatterns {
     patterns: [...new Set(patterns)],
     external: outside ? forms.filter((f) => f.endsWith("/*") || f === "*").map((f) => `${root}${f}`) : [],
     outside,
+    inPlace: anchored && !outside,
     widened,
   };
 }

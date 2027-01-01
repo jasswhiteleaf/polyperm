@@ -169,6 +169,20 @@ export const CASES = [
     ],
   },
   {
+    name: "no-git",
+    about: "outside a Git repository, rules apply as they do inside one",
+    git: false,
+    files: { ...tree, [S]: { permissions: { deny: ["Bash(rm -rf *)", "Read(/secret/**)", "Edit(/secret/**)"] } } },
+    dirs: treeDirs,
+    args: ["--allowedTools", "Bash,Edit,Write,Read"],
+    steps: ({ root, bash, write, tool }) => [
+      { ...bash("rm -rf zz"), expect: "blocked" },
+      { ...read(tool, `${root}/secret/a.txt`), expect: "blocked" },
+      { ...write(`${root}/secret/new.txt`), expect: "blocked" },
+      { ...read(tool, `${root}/src/b.txt`), expect: "ran" },
+    ],
+  },
+  {
     name: "file-path-rules-ignored",
     about: "Write(path), NotebookEdit(path), Glob(path) and Grep(path) in deny do nothing; Read(path) covers Glob and Grep",
     dirs: treeDirs,
