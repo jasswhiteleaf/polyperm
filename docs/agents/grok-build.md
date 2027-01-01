@@ -71,7 +71,7 @@ agents:
 6. **The sandbox can't protect a file from writes inside the repository.** `read_only` has no effect there, so `files.write.deny` rests on the rules alone.
 7. **The sandbox has a host table**, which the spec didn't know about. Unlisted hosts get a 403 and direct connections fail on Linux. Per the docs, a program on macOS can ignore the proxy.
 8. **`domain:` works in one of Grok's two rule formats only.** `WebFetch(domain:x)` covers `x` and its subdomains. In a hand-written `[[permission.rules]]` table, `pattern = "domain:x"` is read as a URL and silently does nothing. Polyperm uses the first form. For an exact host in `allow` it writes `WebFetch(https://x/*)`, so subdomains aren't let in.
-9. **Grok also reads `.claude/settings.json`.** The denies and asks there apply too, which is harmless. An exact allow such as `Bash(git status)` is read as a prefix, so if you compile for both agents, Grok approves longer commands that start the same way unless a deny or ask covers them.
+9. **Grok also reads `.claude/settings.json`.** The denies and asks there apply too, which is harmless. The bare `PowerShell` deny that Polyperm writes for Claude Code doesn't switch Grok's own shell off (tested on Linux). An exact allow such as `Bash(git status)` is read as a prefix, so if you compile for both agents, Grok approves longer commands that start the same way unless a deny or ask covers them.
 
 ## Safety checks in `compile`
 

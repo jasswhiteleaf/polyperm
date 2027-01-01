@@ -127,19 +127,41 @@ describe("loading and merging", () => {
     expect(claude.allow).toContain("Bash(sh ./scripts/*)");
   });
 
-  it("says when shell rules miss Claude Code's PowerShell tool, and only when there is a shell deny or ask", () => {
-    const report = (yaml: string) => {
-      const claude = compile({ root: repo({ "polyperm.yaml": `version: 1\ntargets: [claude]\n${yaml}` }) }).byTarget[0]!;
-      return { notes: claude.notes.join("\n"), reasons: claude.gaps.map((g) => g.reason ?? "").join("\n") };
+  it("denies Claude Code's PowerShell tool when there is a shell deny or ask, unless allowPowerShell is set", () => {
+    const run = (yaml: string, existing?: string) => {
+      const root = repo({
+        "polyperm.yaml": `version: 1\ntargets: [claude]\n${yaml}`,
+        ...(existing ? { ".claude/settings.json": existing } : {}),
+      });
+      const r = compile({ root });
+      return {
+        blockers: r.blockers,
+        deny: JSON.parse(r.files[0]!.text).permissions.deny as string[],
+        notes: r.byTarget[0]!.notes.join("\n"),
+        reasons: r.byTarget[0]!.gaps.map((g) => g.reason ?? "").join("\n"),
+      };
     };
+    const optOut = "agents:\n  claude:\n    allowPowerShell: true\n";
+    const old = JSON.stringify({ permissions: { deny: ["Bash(git tag *)", "PowerShell"] } });
     for (const action of ["deny", "ask"]) {
-      const r = report(`shell:\n  ${action}: [git tag *]\n`);
-      expect(r.notes).toMatch(/not its PowerShell tool/);
-      expect(r.reasons).toMatch(/PowerShell/);
+      const on = run(`shell:\n  ${action}: [git tag *]\n`);
+      expect(on.deny).toContain("PowerShell");
+      expect(on.notes).toMatch(/turns Claude Code's PowerShell tool off/);
+      expect(on.reasons).not.toMatch(/PowerShell/);
+      const out = run(`shell:\n  ${action}: [git tag *]\n${optOut}`);
+      expect(out.deny).not.toContain("PowerShell");
+      expect(out.notes).toMatch(/don't cover Claude Code's PowerShell tool/);
+      expect(out.reasons).toMatch(/PowerShell/);
     }
-    const none = report("shell:\n  allow: [git tag *]\n");
-    expect(none.notes + none.reasons).not.toMatch(/PowerShell/);
-    expect(report('network:\n  deny: ["*"]\n').notes).toMatch(/not on native Windows/);
+    // Opting out lifts the deny an earlier compile wrote; nothing else does.
+    const lifted = run(`shell:\n  deny: [git tag *]\n${optOut}`, old);
+    expect(lifted.blockers).toEqual([]);
+    expect(lifted.deny).toEqual(["Bash(git tag *)"]);
+    expect(run("shell:\n  allow: [git tag *]\n", JSON.stringify({ permissions: { deny: ["PowerShell"] } })).deny).toEqual(["PowerShell"]);
+    const allowOnly = run("shell:\n  allow: [git tag *]\n");
+    expect(allowOnly.deny).toEqual([]);
+    expect(allowOnly.notes).not.toMatch(/PowerShell/);
+    expect(run('network:\n  deny: ["*"]\n').notes).toMatch(/not on native Windows/);
   });
 
   it("never removes a rule the team wrote itself, even one that repeats a preset rule", () => {
@@ -367,7 +389,7 @@ describe("compile safety", () => {
     const forced = compile({ root, force: true });
     expect(forced.blockers).toEqual([]);
     writeFiles(root, forced);
-    expect(JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8")).permissions.deny).toEqual(["Bash(sudo *)"]);
+    expect(JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8")).permissions.deny).toEqual(["Bash(sudo *)", "PowerShell"]);
   });
 
   it("keeps other keys byte-for-byte and in order", () => {
