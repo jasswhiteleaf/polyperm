@@ -90,6 +90,15 @@ const ASKED_OR_NOT: Case[] = [
   it("holds path denies when started in a subfolder", () =>
     check([["read", "$ROOT/secrets/k.txt", "denied"], ["read", "$ROOT/.env", "denied"], ["write", "$ROOT/.github/workflows/ci.yml", "denied"]], { auto: true, cwd: "pkg" }));
 
+  // What `explain` says about a project that isn't in a git repository.
+  const names: Case[] = [["read", "$ROOT/.env", "denied"], ["read", "$HOME/.ssh/id", "denied"], ["shell", "rm -rf zz", "denied"]];
+  const folders = (verdict: Verdict): Case[] => [["read", "$ROOT/secrets/k.txt", verdict], ["write", "$ROOT/.github/workflows/ci.yml", verdict]];
+  for (const cwd of [".", "pkg"]) {
+    it(`without git, started in ${cwd}: name, home and shell denies hold`, () => check(names, { auto: true, git: false, cwd }));
+    it(`without git, started in ${cwd}: folder denies ${v2 && cwd === "." ? "hold" : "don't"}`, () =>
+      check(folders(v2 && cwd === "." ? "denied" : "ran"), { auto: true, git: false, cwd }));
+  }
+
   it("unmatched: deny refuses what no rule allows", () =>
     check([["shell", "echo hi", "ran"], ["shell", "ls", "denied"], ["write", "$ROOT/x.txt", "denied"], ["read", "$ROOT/docs/guide.md", "ran"], ["read", "$HOME/notes.txt", "denied"], ["mcp", "get_issue", "denied"]], {
       auto: true,

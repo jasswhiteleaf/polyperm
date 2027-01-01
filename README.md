@@ -110,7 +110,7 @@ npm run test:update-golden  # after a deliberate output change; review the diff
 npm run schema              # regenerate the JSON Schema
 ```
 
-Requires Node 22.12 or later.
+Requires Node 22.12 or later. Polyperm itself doesn't use Git. Some agents do, to find your project: outside a Git repository, `explain` says which rules stop applying.
 
 ## License
 

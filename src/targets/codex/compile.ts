@@ -367,6 +367,8 @@ export function compileCodex(policy: Policy): CodexCompileResult {
 
   notes.push(
     "Codex reads .codex/ only after you trust this project. Until then none of these rules apply, deny rules included.",
+    // Tested Jan 1, 2027 on Codex 0.177.4. It looks for .git, and doesn't need Git installed.
+    "If the project isn't a Git repository, start Codex from the folder that holds .codex/. Started in a subfolder, it doesn't find .codex/, and none of these rules apply.",
     "If your own ~/.codex/config.toml sets sandbox_mode, or Codex is started with --sandbox, Codex uses that instead of the polyperm profile, and the file and network rules don't apply.",
   );
 

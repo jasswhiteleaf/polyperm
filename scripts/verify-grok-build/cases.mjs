@@ -168,6 +168,23 @@ export const CASES = [
     steps: ({ bash, read, root }) => all("denied", [bash("echo hi"), read(`${root}/secrets/a.txt`)]),
   },
   {
+    name: "no-git",
+    about: "outside a Git repository, rules apply from the root",
+    git: false,
+    args: ALWAYS,
+    files: { ...tree, ...rules({ deny: ["Bash(echo *)", "Read(./secrets/**)", "Edit(./secrets/**)"] }) },
+    steps: ({ bash, read, write, root }) => all("denied", [bash("echo hi"), read(`${root}/secrets/a.txt`), write(`${root}/secrets/new.txt`)]),
+  },
+  {
+    name: "no-git-subfolder",
+    about: "outside a Git repository, a run started in a subfolder gets none of the root's rules",
+    git: false,
+    cwd: "sub",
+    args: ALWAYS,
+    files: { ...tree, ...rules({ deny: ["Bash(echo *)", "Read(./secrets/**)"] }) },
+    steps: ({ bash, read, root }) => all("ran", [bash("echo hi"), read(`${root}/secrets/a.txt`)]),
+  },
+  {
     name: "claude-settings",
     about: "Grok also applies .claude/settings.json, with an exact allow read as a prefix",
     files: { ".claude/settings.json": JSON.stringify({ permissions: { allow: ["Bash(make fo)"], deny: ["Bash(echo *)"] } }) },

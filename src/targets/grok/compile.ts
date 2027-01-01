@@ -154,6 +154,8 @@ export function compileGrok(policy: Policy): GrokCompileResult {
   const profile: GrokProfile | undefined = denyPaths.length || network ? { deny: denyPaths, ...(network ? { network } : {}) } : undefined;
   const notes = [
     "Grok applies .grok/config.toml only after you trust this folder. Until then none of these rules apply, deny rules included.",
+    // Tested Jan 1, 2027 on Grok 1.0.116. It looks for .git, and doesn't need Git installed.
+    "If the project isn't a Git repository, start Grok from the folder that holds .grok/. Started in a subfolder, it doesn't find .grok/, and none of these rules apply.",
   ];
   if (profile) {
     notes.push(

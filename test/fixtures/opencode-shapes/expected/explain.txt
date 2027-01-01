@@ -93,7 +93,8 @@ Not fully enforced:
   deny  read    a/**/b.txt
         OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
                                 tool, and shell commands such as cat, can still show the
-                                file.
+                                file. The rule names a place in the project, so it needs
+                                Git (see Notes).
   deny  read    //etc/shadow
         OpenCode  best-effort   Applies to OpenCode's read and edit tools. Its grep
                                 tool, and shell commands such as cat, can still show the
@@ -108,10 +109,13 @@ Not fully enforced:
                                 file.
   ask   read    config/prod.json
         OpenCode  best-effort   Applies to OpenCode's read tool. Its grep tool, and
-                                shell commands such as cat, can still show the file.
+                                shell commands such as cat, can still show the file. The
+                                rule names a place in the project, so it needs Git (see
+                                Notes).
   deny  write   .github/workflows/**
         OpenCode  best-effort   Applies to OpenCode's edit, write and patch tools. A
-                                shell command can still change the file.
+                                shell command can still change the file. The rule names
+                                a place in the project, so it needs Git (see Notes).
   deny  write   *.lock
         OpenCode  best-effort   Applies to OpenCode's edit, write and patch tools. A
                                 shell command can still change the file.
@@ -134,9 +138,11 @@ Not fully enforced:
                                 without asking. --auto approves every prompt.
 
 Notes:
-  - Start OpenCode from the root of the git repository. OpenCode 2 matches paths from
-    the folder it starts in, and OpenCode 1 can't match paths with a folder in them
-    outside a git repository.
+  - Start OpenCode from the folder that holds opencode.json.
+  - A file rule that names a place in the project, such as "secrets/**", needs Git
+    installed and the project in a Git repository. Without both, OpenCode 1 ignores it,
+    and so does OpenCode 2 when it starts in a subfolder. Rules for a bare name such as
+    ".env", paths outside the project and shell commands still hold.
   - OpenCode's --auto mode approves everything that would ask. Deny rules still hold.
   - OpenCode 1 merges each person's own ~/.config/opencode/opencode.json into this file.
     A pattern they also have there keeps its earlier place, so a broader rule here can

@@ -26,6 +26,15 @@ describe("explain: how a shell rule can be sidestepped", () => {
     for (const p of ["rm -rf *", "rm --force *", "rm -f x"]) expect(reason("codex", "deny", p), p).toMatch(/asks before most of those that force an rm/);
     for (const p of ["rm -r *", "rm *", "git push -f *"]) expect(reason("codex", "deny", p), p).not.toMatch(/force an rm/);
   });
+  it("says which OpenCode file rules need Git", () => {
+    const report = (pattern: string) => {
+      writeFileSync(join(root, "polyperm.yaml"), stringify({ version: 1, targets: ["opencode"], files: { read: { deny: [pattern] } } }));
+      const { gaps, notes } = compile({ root });
+      return `${gaps.find((g) => g.rule)!.reason}\n${notes.join("\n")}`;
+    };
+    for (const p of ["secrets/**", "/top.txt", "a/**/b.txt"]) expect(report(p), p).toMatch(/needs Git \(see Notes\)[^]*OpenCode 1 ignores it/);
+    for (const p of [".env", "**/*.pem", "~/.ssh/**"]) expect(report(p), p).not.toMatch(/Git/);
+  });
   it("says that OpenCode misses a redirect after an exact pattern", () => {
     expect(reason("opencode", "deny", "touch zz")).toMatch(/doesn't end in "\*".*"touch zz > out".*wouldn't match this rule/);
     expect(reason("opencode", "ask", "touch zz")).toMatch(/"touch zz > out".*wouldn't trigger this prompt/);

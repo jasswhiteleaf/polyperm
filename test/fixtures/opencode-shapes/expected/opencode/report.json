@@ -352,7 +352,7 @@
         "edit[\"a/*/b.txt/*\"] = \"deny\"",
         "edit[\"../*a/*/b.txt/*\"] = \"deny\""
       ],
-      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file."
+      "reason": "Applies to OpenCode's read and edit tools. Its grep tool, and shell commands such as cat, can still show the file. The rule names a place in the project, so it needs Git (see Notes)."
     },
     {
       "target": "opencode",
@@ -434,7 +434,7 @@
         "read[\"config/prod.json/*\"] = \"ask\"",
         "read[\"../*config/prod.json/*\"] = \"ask\""
       ],
-      "reason": "Applies to OpenCode's read tool. Its grep tool, and shell commands such as cat, can still show the file."
+      "reason": "Applies to OpenCode's read tool. Its grep tool, and shell commands such as cat, can still show the file. The rule names a place in the project, so it needs Git (see Notes)."
     },
     {
       "target": "opencode",
@@ -476,7 +476,7 @@
         "edit[\".github/workflows/*\"] = \"deny\"",
         "edit[\"../*.github/workflows/*\"] = \"deny\""
       ],
-      "reason": "Applies to OpenCode's edit, write and patch tools. A shell command can still change the file."
+      "reason": "Applies to OpenCode's edit, write and patch tools. A shell command can still change the file. The rule names a place in the project, so it needs Git (see Notes)."
     },
     {
       "target": "opencode",
@@ -637,7 +637,8 @@
     }
   ],
   "notes": [
-    "Start OpenCode from the root of the git repository. OpenCode 2 matches paths from the folder it starts in, and OpenCode 1 can't match paths with a folder in them outside a git repository.",
+    "Start OpenCode from the folder that holds opencode.json.",
+    "A file rule that names a place in the project, such as \"secrets/**\", needs Git installed and the project in a Git repository. Without both, OpenCode 1 ignores it, and so does OpenCode 2 when it starts in a subfolder. Rules for a bare name such as \".env\", paths outside the project and shell commands still hold.",
     "OpenCode's --auto mode approves everything that would ask. Deny rules still hold.",
     "OpenCode 1 merges each person's own ~/.config/opencode/opencode.json into this file. A pattern they also have there keeps its earlier place, so a broader rule here can override it.",
     "In OpenCode 1, answering \"Allow always\" to one read or edit prompt lifts every rule of that kind, deny rules too, until the session ends. In OpenCode 2, deny rules hold.",

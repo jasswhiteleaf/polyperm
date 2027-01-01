@@ -11,7 +11,7 @@ The terminal tool was checked against the [Grok docs](https://docs.grok.com/buil
 
 ## Before the rules work
 
-1. **Trust the folder.** Until you do, Grok applies none of the rules in `.grok/config.toml`, deny rules included.
+1. **Trust the folder.** Until you do, Grok applies none of the rules in `.grok/config.toml`, deny rules included. Grok finds the project's root by its `.git`, which doesn't need Git installed. Outside a git repository, start Grok in the folder that holds `.grok/`: from a subfolder it applies none of the rules (tested Jan 1, 2027).
 2. **Start Grok from the repository root with `grok --sandbox polyperm`.** A repository can define a sandbox profile but can't switch it on. Without the flag, Grok's file and shell rules still apply, but nothing stops a script from opening a denied file or `curl` from reaching a denied host. Linux needs `bubblewrap`; Windows has no sandbox.
 
 ## Mapping: terminal tool

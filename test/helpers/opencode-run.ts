@@ -72,6 +72,8 @@ export interface RunOptions {
   auto?: boolean;
   /** Folder to start in, from the repository root. */
   cwd?: string;
+  /** False leaves the folder outside any git repository. */
+  git?: boolean;
   /** More of the user's own config. */
   userConfig?: object;
 }
@@ -88,7 +90,7 @@ export async function runOpenCode(bin: string, opts: RunOptions): Promise<{ verd
       mkdirSync(dirname(join(root, f)), { recursive: true });
       writeFileSync(join(root, f), `content of ${f}\n`);
     }
-    spawnSync("git", ["init", "-q"], { cwd: root });
+    if (opts.git !== false) spawnSync("git", ["init", "-q"], { cwd: root });
     writeFileSync(join(root, "polyperm.yaml"), stringify({ version: 1, targets: ["opencode"], ...opts.policy }));
     writeFiles(root, compile({ root }));
 

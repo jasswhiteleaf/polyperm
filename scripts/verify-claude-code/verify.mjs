@@ -76,7 +76,7 @@ function fakeApi(steps, seen) {
 async function runCase(c) {
   const root = mkdtempSync(join(tmpdir(), `ccverify-${c.name}-`));
   const home = mkdtempSync(join(tmpdir(), "ccverify-home-"));
-  spawnSync("git", ["init", "-q"], { cwd: root });
+  if (c.git !== false) spawnSync("git", ["init", "-q"], { cwd: root });
   for (const dir of c.dirs ?? []) mkdirSync(join(root, dir), { recursive: true });
   mkdirSync(join(root, ".claude"), { recursive: true });
   for (const [file, json] of Object.entries(c.files)) writeFileSync(join(root, file), typeof json === "string" ? json : JSON.stringify(json));

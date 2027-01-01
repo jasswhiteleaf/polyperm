@@ -127,6 +127,7 @@
   ],
   "notes": [
     "Grok applies .grok/config.toml only after you trust this folder. Until then none of these rules apply, deny rules included.",
+    "If the project isn't a Git repository, start Grok from the folder that holds .grok/. Started in a subfolder, it doesn't find .grok/, and none of these rules apply.",
     "Grok also reads .claude/settings.json. The deny and ask rules are the same, but Grok takes an exact allow there, such as Bash(git status), to cover longer commands that start with it."
   ],
   "diagnostics": [],
