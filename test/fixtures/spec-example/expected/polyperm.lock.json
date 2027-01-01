@@ -4,7 +4,7 @@
     ".claude/settings.json": {
       "permissions.allow": "sha256-53418dd3d6c654109fb91a5300ea4a66d298f3fd58bfe047b87abfc9a1d7f210",
       "permissions.ask": "sha256-5bedd3d29e04214c406211840ed2adcb05e889b499678ce4b9edb5d26f92d84c",
-      "permissions.deny": "sha256-7dda83adf2812435f64c5da3a430ca0517664e4313c2706dc12dbd031edfcd1c",
+      "permissions.deny": "sha256-fad253835054ad6cf77ea8a54acabcce786ee4dcc0b40bde67fc668a3289d5f2",
       "permissions.defaultMode": "sha256-61243abeed0f0748a432420445afa7fc7484d43ae9277c712cdce4c7a3b25011",
       "sandbox.enabled": "sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
       "sandbox.autoAllowBashIfSandboxed": "sha256-fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"

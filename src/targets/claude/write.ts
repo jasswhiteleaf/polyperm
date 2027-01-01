@@ -59,14 +59,17 @@ export function mergeClaudeSettings(existing: string | undefined, result: Claude
   };
   // A deny or ask rule polyperm.yaml can't express in full can't come from
   // polyperm.yaml, so removing it would weaken the file for no reason. Keep it.
+  // The one exception is a PowerShell deny when the policy sets
+  // allowPowerShell: polyperm.yaml says in so many words that it should go.
+  const lifted = (r: string) => result.allowPowerShell === true && /^PowerShell(\(\s*\*\s*\))?$/.test(r.trim());
   const foreign = (action: "deny" | "ask") =>
-    [...new Set(list(action))].filter((r) => !kept(r, action, [next.deny, next.ask]) && equivalentClaudeRule(r, action) === undefined);
+    [...new Set(list(action))].filter((r) => !lifted(r) && !kept(r, action, [next.deny, next.ask]) && equivalentClaudeRule(r, action) === undefined);
   const keptDeny = foreign("deny");
   const keptAsk = foreign("ask");
   const keptRestrictions = [...keptDeny, ...keptAsk];
   const droppedRestrictions = [
-    ...list("deny").filter((r) => !keptDeny.includes(r) && !kept(r, "deny", [next.deny])),
-    ...list("ask").filter((r) => !keptAsk.includes(r) && !kept(r, "ask", [next.deny, next.ask])),
+    ...list("deny").filter((r) => !lifted(r) && !keptDeny.includes(r) && !kept(r, "deny", [next.deny])),
+    ...list("ask").filter((r) => !lifted(r) && !keptAsk.includes(r) && !kept(r, "ask", [next.deny, next.ask])),
   ];
   const droppedAllows = list("allow").filter((r) => !kept(r, "allow", [next.allow]));
 
